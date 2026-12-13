@@ -133,7 +133,7 @@
     "targets": ["app", "dmg", "nsis", "deb", "rpm", "appimage"],
     "createUpdaterArtifacts": true,
     "category": "Productivity",
-    "shortDescription": "LLM OCR, selection translation and clipboard history in one lightweight tray app",
+    "shortDescription": "Lightweight tray app for selection translation, screenshot OCR, and clipboard history",
     "copyright": "Copyright © 2026 yzlltyyh",
     "license": "MIT",
     "homepage": "https://github.com/yzlltyyh/wisp",

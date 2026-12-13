@@ -7,11 +7,11 @@
   "literal": "Literal",
   "desc": {
     "natural": "Fluent and idiomatic",
-    "technical": "Precise terms, keeps code and names",
-    "academic": "Formal and rigorous",
-    "casual": "Relaxed and conversational",
-    "learn": "Adds vocabulary and grammar notes",
-    "literal": "Sentence by sentence, easy to compare"
+    "technical": "Accurate terminology, keeps code and proper names",
+    "academic": "Formal and rigorous, suited for papers and reports",
+    "casual": "Relaxed and conversational, suited for chat",
+    "learn": "Includes vocabulary and grammar notes",
+    "literal": "Sentence by sentence, easy to compare with the original"
   },
   "custom": "Custom style",
   "menu": {

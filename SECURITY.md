@@ -4,22 +4,24 @@
 
 ## 支持的版本
 
-只有最新发布的版本会收到安全修复。请先升级到[最新版本](https://github.com/yzlltyyh/wisp/releases/latest)，确认问题仍然存在后再报告。
+只有最新发布的版本会收到安全修复。报告前，请先升级到[最新版本](https://github.com/yzlltyyh/wisp/releases/latest)，确认问题依然存在。
 
 ## 报告漏洞
 
-**请不要在公开的 issue、讨论或 PR 里报告安全问题。**
+**请勿在公开的 issue、讨论或 PR 中报告安全问题。**
 
-请通过 GitHub Security Advisories 私下报告：打开仓库的 [Security](https://github.com/yzlltyyh/wisp/security) 页面，点「Report a vulnerability」（或直接访问[新建安全报告](https://github.com/yzlltyyh/wisp/security/advisories/new)），填写：
+请按以下步骤通过 GitHub Security Advisories 私下提交：
 
-- 受影响的版本与平台；
-- 问题的描述与可能的影响；
-- 复现步骤或概念验证（如果有）；
-- 你建议的修复方式（可选）。
+1. 打开仓库的 [Security](https://github.com/yzlltyyh/wisp/security) 页面，点击「Report a vulnerability」（或直接进入[新建安全报告](https://github.com/yzlltyyh/wisp/security/advisories/new)）。
+2. 在报告中提供以下信息：
+   - 受影响的版本与平台；
+   - 问题描述与可能造成的影响；
+   - 复现步骤或概念验证（如有）；
+   - 建议的修复方案（可选）。
 
-如果页面上没有「Report a vulnerability」按钮，请开一个只写「有安全问题需要私下报告」、**不含任何细节**的 issue，维护者会与你约定私下的联系方式。
+如果页面上没有「Report a vulnerability」按钮，请新建一个仅写明「有安全问题需要私下报告」、**不包含任何细节**的 issue，维护者会与你约定私下联系方式。
 
-报告时请不要附上真实的 API Key、WebDAV 密码、同步密码、个人数据或剪贴板内容；需要日志时，「设置 → 关于 → 诊断信息 → 导出诊断包」导出的内容已经脱敏。
+**隐私提醒**：提交时请勿附上真实的 API Key、WebDAV 密码、同步密码、个人数据或剪贴板内容。如需提供日志，请通过「设置 → 关于 → 诊断信息 → 导出诊断包」导出，其中内容已自动脱敏。
 
 ## 处理流程
 
@@ -44,22 +46,24 @@
 
 ### Supported versions
 
-Only the latest release receives security fixes. Please upgrade to the [latest version](https://github.com/yzlltyyh/wisp/releases/latest) and confirm the problem still exists before reporting it.
+Only the latest release receives security fixes. Before reporting an issue, please update to the [latest version](https://github.com/yzlltyyh/wisp/releases/latest) and verify that it still occurs.
 
 ### Reporting a vulnerability
 
-**Please do not report security issues in public issues, discussions, or pull requests.**
+**Do not report security issues in public issues, discussions, or pull requests.**
 
-Report them privately through GitHub Security Advisories: open the repository's [Security](https://github.com/yzlltyyh/wisp/security) tab and click **Report a vulnerability** (or go straight to [new advisory](https://github.com/yzlltyyh/wisp/security/advisories/new)). Please include:
+Report vulnerabilities privately through GitHub Security Advisories:
 
-- the affected version and platform;
-- a description of the problem and its potential impact;
-- steps to reproduce or a proof of concept, if you have one;
-- a suggested fix (optional).
+1. Open the repository's [Security](https://github.com/yzlltyyh/wisp/security) tab and click **Report a vulnerability** (or go directly to [new advisory](https://github.com/yzlltyyh/wisp/security/advisories/new)).
+2. Include as much of the following as you can:
+   - the affected version and platform;
+   - a description of the issue and its potential impact;
+   - steps to reproduce or a proof of concept, if available;
+   - a suggested fix (optional).
 
-If the **Report a vulnerability** button is not available, open an issue that only says you have a security problem to report, **without any details**, and the maintainer will arrange a private channel with you.
+If the **Report a vulnerability** button is unavailable, open a public issue stating only that you need to report a security issue privately—**with no details**—and the maintainer will arrange a private channel.
 
-Do not include real API keys, WebDAV passwords, sync passwords, personal data, or clipboard contents. If logs are needed, the bundle exported from **Settings → About → Diagnostics → Export diagnostics** is already redacted.
+**Privacy note**: never attach real API keys, WebDAV passwords, sync passwords, personal data, or clipboard contents. If logs are needed, use **Settings → About → Diagnostics → Export diagnostics**—the exported bundle is already redacted.
 
 ### What to expect
 

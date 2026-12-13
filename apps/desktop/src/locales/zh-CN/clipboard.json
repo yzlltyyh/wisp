@@ -10,7 +10,7 @@
     "favorite": "已收藏",
     "actions": "操作",
     "back": "返回操作菜单",
-    "marked": "已选择，第 {n} 个",
+    "marked": "已选择，第 {n} 项",
     "favorites_one": "收藏，{n} 条",
     "favorites_other": "收藏，{n} 条",
     "rename": "收藏名称"
@@ -42,7 +42,7 @@
   "group": {
     "pinned": "收藏",
     "recent": "最近",
-    "more": "查看全部 {n} 个收藏"
+    "more": "查看全部 {n} 条收藏"
   },
   "kind": {
     "text": "文本",
@@ -59,9 +59,9 @@
     "files_one": "{n} 个文件",
     "files_other": "{n} 个文件",
     "dimensions": "{width} × {height}",
-    "search_prefix": "只检索前 {n} 字",
-    "truncated": "内容超出长度上限，只保存了前一部分",
-    "rendered_prefix": "这里只显示前 {n} 字，粘贴时是全文",
+    "search_prefix": "仅检索前 {n} 字",
+    "truncated": "内容超过长度上限，仅保存了前一部分",
+    "rendered_prefix": "预览仅显示前 {n} 字，粘贴时为全文",
     "formats": "带格式",
     "missing": "已不存在",
     "more_files_one": "还有 {n} 个文件",
@@ -135,18 +135,18 @@
     "close": "关闭"
   },
   "empty": {
-    "title": "复制点什么，它会出现在这里",
-    "detail": "用 {key} 复制的文字、图片和文件都会记下来",
+    "title": "还没有剪贴板记录",
+    "detail": "用 {key} 复制的文字、图片和文件会记录在这里",
     "filtered": "还没有{kind}",
     "filtered_detail": "按 {key} 切换到其他类型",
-    "favorites_detail": "选中条目按 {key} 收藏，收藏不会被自动清理",
+    "favorites_detail": "选中条目按 {key} 即可收藏，收藏不会被自动清理",
     "show_all": "显示全部类型"
   },
   "no_result": {
-    "title": "没有匹配「{query}」的条目",
+    "title": "没有找到匹配「{query}」的条目",
     "detail": "换个关键词试试，中文一两个字也能搜到",
-    "detail_short": "少于 {min} 个字时只搜索最近 {limit} 条，输入 {min} 个字以上可以搜索全部历史",
-    "filtered": "当前只在{kind}里搜索"
+    "detail_short": "不足 {min} 个字时仅搜索最近 {limit} 条，输入 {min} 个字及以上可搜索全部历史",
+    "filtered": "当前只在{kind}中搜索"
   },
   "paused": {
     "title": "剪贴板记录已暂停",
@@ -157,62 +157,63 @@
     "open_settings": "打开设置",
     "unavailable_title": "剪贴板历史不可用"
   },
-  "history_too_new": "历史记录由更新版本的 Wisp 写入，当前版本无法读取；新的复制不会被记录",
+  "history_too_new": "历史记录由更新版本的 Wisp 创建，当前版本无法读取，新复制的内容不会被记录",
   "history_unavailable": "剪贴板历史暂时无法读取，新的复制不会被记录",
   "watch_unavailable": "当前桌面环境无法记录剪贴板，新复制的内容不会保存",
   "confirm": {
     "delete_pinned": "再按一次 {key} 删除这条收藏",
     "delete_many": "再按一次 {key} 删除选中的 {n} 条（含收藏）",
     "delete": "删除",
-    "clear": "清空剪贴板历史？",
-    "clear_synced": "清空剪贴板历史？其他设备上的记录也会一并清除。",
+    "clear": "清空剪贴板历史？此操作无法撤销。",
+    "clear_synced": "清空剪贴板历史？其他同步设备上的相应记录也会一并清除，无法撤销。",
     "keep_pinned": "保留收藏",
+    "clear_all": "全部清空",
     "clear_action": "清空"
   },
   "rename": {
-    "placeholder": "给这条收藏起个名字",
-    "hint": "留空则去掉名称"
+    "placeholder": "为这条收藏命名",
+    "hint": "留空则移除名称"
   },
   "status": {
-    "saved": "已保存图片",
-    "secret_skipped": "已跳过一条疑似密码或密钥的内容",
+    "saved": "图片已保存",
+    "secret_skipped": "已跳过疑似密码或密钥的内容",
     "gone": "这条记录已不存在",
     "files_gone": "这些文件已不存在，可能已被移动或删除",
     "image_gone": "图片文件已不存在",
-    "webview_unsupported": "当前会话里无法从剪贴板历史复制文件",
+    "webview_unsupported": "当前会话无法从剪贴板历史复制文件",
     "failed": {
-      "paste": "粘贴失败，请再试一次",
-      "copy": "复制失败，请再试一次",
-      "favorite": "收藏失败，请再试一次",
-      "unfavorite": "取消收藏失败，请再试一次",
-      "rename": "名称没有保存，请再试一次",
-      "delete": "删除失败，请再试一次",
-      "clear": "清空失败，记录都还在",
-      "pause": "暂停记录失败，请再试一次",
-      "resume": "恢复记录失败，请再试一次",
-      "save_image": "图片没有保存，请再试一次",
-      "ocr": "没能识别图片里的文字，请再试一次",
-      "reveal": "没能打开文件所在位置",
-      "open_link": "没能打开链接",
-      "translate": "没能发起翻译，请再试一次",
-      "settings": "没能打开设置",
-      "search": "搜索失败，请再试一次",
-      "load": "没能加载更多记录",
-      "float": "没能打开悬浮剪贴板",
-      "queue": "没能开始连续粘贴，请再试一次",
-      "queue_back": "没能退回，请再试一次",
-      "queue_skip": "没能跳过，请再试一次"
+      "paste": "粘贴失败，请重试",
+      "copy": "复制失败，请重试",
+      "favorite": "收藏失败，请重试",
+      "unfavorite": "取消收藏失败，请重试",
+      "rename": "未能保存名称，请重试",
+      "delete": "删除失败，请重试",
+      "clear": "未能清空历史，请重试",
+      "pause": "未能暂停记录，请重试",
+      "resume": "未能恢复记录，请重试",
+      "save_image": "未能保存图片，请重试",
+      "ocr": "未能识别图片中的文字，请重试",
+      "reveal": "未能打开文件所在位置",
+      "open_link": "未能打开链接",
+      "translate": "未能发起翻译，请重试",
+      "settings": "未能打开设置",
+      "search": "搜索失败，请重试",
+      "load": "未能加载更多记录",
+      "float": "未能打开悬浮剪贴板",
+      "queue": "未能开始连续粘贴，请重试",
+      "queue_back": "未能退回上一条，请重试",
+      "queue_skip": "未能跳过当前条目，请重试"
     }
   },
   "toast": {
     "copied": "已复制",
     "press_to_paste": "已复制，按 {key} 粘贴",
-    "press_after_close": "已复制，关闭提示后按 {key} 粘贴",
+    "press_after_close": "已复制，提示消失后按 {key} 粘贴",
     "reason": {
-      "wayland": "Wayland 下无法替你按下粘贴键",
+      "wayland": "Wayland 下无法自动粘贴",
       "elevated": "目标应用以管理员身份运行，无法自动粘贴",
-      "target_gone": "原来的应用已经关闭",
-      "focus_timeout": "没能及时切回原来的应用",
+      "target_gone": "原应用已关闭",
+      "focus_timeout": "未能及时切回原应用",
       "no_permission": "缺少自动粘贴所需的权限",
       "no_permission_macos": "未授予辅助功能权限，无法自动粘贴"
     },
@@ -224,13 +225,13 @@
   "queue": {
     "progress": "连续粘贴 · {index} / {total}",
     "next": "按 {key} 粘贴下一条 · Esc 结束",
-    "done": "连续粘贴完成",
+    "done": "连续粘贴已完成",
     "stopped": "连续粘贴已结束",
-    "kept": "没检测到输入框，第 {n} 条留到下一次",
-    "key_mismatch": "这里的粘贴键是 {key}，第 {n} 条留到下一次",
-    "back": "已退回到第 {n} 条",
+    "kept": "未检测到输入框，第 {n} 条留待下次粘贴",
+    "key_mismatch": "此应用使用 {key} 粘贴，第 {n} 条留待下次粘贴",
+    "back": "已退回至第 {n} 条",
     "skipped": "已跳过第 {n} 条",
-    "at_first": "已经在第一条了"
+    "at_first": "已在第一条"
   },
   "float": {
     "unavailable": "悬浮剪贴板已关闭"

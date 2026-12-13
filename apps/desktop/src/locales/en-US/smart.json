@@ -28,7 +28,7 @@
   },
   "chip": {
     "label": "{kind}: {value}",
-    "tip": "Click to paste, {alt}-click to copy",
+    "tip": "Click to paste, {alt}-click to copy only",
     "more": "+{n}"
   },
   "a11y": {

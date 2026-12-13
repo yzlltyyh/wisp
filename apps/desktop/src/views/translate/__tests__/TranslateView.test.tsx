@@ -153,7 +153,7 @@ describe('接上请求与流式显示', () => {
     expect(screen.getByTestId('tv-status')).not.toHaveTextContent('模型思考耗尽了输出额度')
     expect(screen.getByTestId('tv-status')).toHaveTextContent('GPT-5.4 mini')
     const empty = screen.getByTestId('tv-exhausted')
-    expect(empty).toHaveTextContent('没有产出译文')
+    expect(empty).toHaveTextContent('未能生成译文')
     expect(empty).toHaveTextContent('可以重新生成、切换模型，或调高输出上限。')
     // 说明里的三条出路都有按钮：「调高上限」去设置 › 模型服务
     fireEvent.click(screen.getByTestId('tv-exhausted-raise'))
@@ -179,7 +179,7 @@ describe('接上请求与流式显示', () => {
   it('有文字的截断：提示单独一行（完整显示，可调高上限）；命中缓存：状态行「来自缓存」', async () => {
     const { unmount } = await mount(payload())
     ipc.push('rx', start('rx'), delta('半'), done({ truncated: 'max_tokens' }))
-    expect(screen.getByTestId('tv-notice')).toHaveTextContent('输出达到上限，已截断')
+    expect(screen.getByTestId('tv-notice')).toHaveTextContent('输出已达上限，内容已截断')
     expect(screen.getByTestId('tv-status')).not.toHaveTextContent('截断')
     fireEvent.click(screen.getByTestId('tv-notice-action'))
     expect(ipc.calls.find(([c]) => c === 'window_open')?.[1]).toEqual({
@@ -567,7 +567,7 @@ describe('长文本 / 未就绪 / 错误', () => {
 
   it('未就绪：NotReadyCard，「去设置」打开模型与服务；风格快捷键不发请求', async () => {
     await mount(payload({ request_id: null, not_ready: { reason: 'no_provider' } }))
-    expect(screen.getByTestId('tv-not-ready')).toHaveTextContent('还没有接入模型')
+    expect(screen.getByTestId('tv-not-ready')).toHaveTextContent('还没有可用模型')
     press('Digit2', { mod: true })
     await flush()
     expect(ipc.starts).toHaveLength(0)
@@ -602,7 +602,7 @@ describe('长文本 / 未就绪 / 错误', () => {
       }),
     )
     const use = await screen.findByTestId('tv-not-ready-use-cloud')
-    expect(use).toHaveTextContent('用 GPT-5.4 mini 处理这一次')
+    expect(use).toHaveTextContent('本次改用 GPT-5.4 mini')
     expect(ipc.starts).toHaveLength(0)
     fireEvent.click(use)
     await flush()
@@ -638,7 +638,7 @@ describe('长文本 / 未就绪 / 错误', () => {
     await mount(payload())
     ipc.push('rx', start('rx'), { type: 'phase', phase: 'loading_model' })
     const note = await screen.findByTestId('tv-loading-note')
-    expect(note).toHaveTextContent('第一次加载需要十几秒，之后会快很多')
+    expect(note).toHaveTextContent('首次加载可能需要十几秒，之后会快很多')
     expect(note).toHaveClass('ui-late')
     ipc.push('rx', delta('你好'))
     await waitFor(() => expect(screen.queryByTestId('tv-loading-note')).toBeNull())
@@ -1250,6 +1250,27 @@ describe('展开阅读', () => {
     result.scrollTop = 150
     fireEvent.scroll(result)
     expect(source.scrollTop).toBe(400)
+  })
+
+  it('末次贴底先绘制，再平滑回到开头；期间用户已滚动时保留阅读位置', async () => {
+    await mount(payload())
+    ipc.push('rx', start('rx'), delta('长译文'))
+    await waitFor(() => expect(bodyText()).toBe('长译文'))
+    const result = sized(screen.getByTestId('tv-stream'), 500, 200)
+    result.scrollTop = 300
+    const scroll = vi.fn<() => void>()
+    result.scrollTo = scroll
+    ipc.push('rx', done())
+    expect(scroll).not.toHaveBeenCalled()
+    result.scrollTop = 150
+    fireEvent.scroll(result)
+    await act(async () => {
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      })
+    })
+    expect(scroll).not.toHaveBeenCalled()
+    expect(result.scrollTop).toBe(150)
   })
 
   it('普通布局（开着原文对照）不同步滚动', async () => {

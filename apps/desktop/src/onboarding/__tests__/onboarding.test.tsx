@@ -355,7 +355,7 @@ describe('接入模型', () => {
     await userEvent.click(screen.getByTestId('onboarding-test'))
     expect(await screen.findByTestId('key-rejected')).toHaveTextContent('服务拒绝了这个 Key')
     expect(screen.getByTestId('test-report')).toHaveTextContent('HTTP 401')
-    expect(screen.getByTestId('test-report')).not.toHaveTextContent('API Key 无效或没有权限')
+    expect(screen.getByTestId('test-report')).not.toHaveTextContent('API Key 无效或权限不足')
     const sent = h.callsOf('provider_test')[0]?.provider as {
       protocol: string
       template_id: string
@@ -460,7 +460,7 @@ describe('试一试', () => {
     // 没有组合键时任务是完整的句子；原因只说一行；录制器显示没注册上的组合；引导里不放「测试」
     expect(task).toHaveTextContent('选中上面的文字，再按划词翻译的快捷键')
     expect(task).toHaveTextContent('⌥D：')
-    expect(task).toHaveTextContent('在下面换一个组合即可')
+    expect(task).toHaveTextContent('请在下方改用其他组合')
     expect(within(task).getByTestId('hotkey-translate_selection-recorder')).toHaveTextContent('⌥D')
     expect(within(task).queryByTestId('hotkey-translate_selection-test')).toBeNull()
     expect(within(task).getByTestId('hotkey-translate_selection')).toHaveTextContent('划词翻译')

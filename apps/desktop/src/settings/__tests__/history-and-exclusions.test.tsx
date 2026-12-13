@@ -271,22 +271,24 @@ describe('识别历史（设置 › OCR）', () => {
     historyHarness([], true)
     renderAt({ kind: 'settings', section: 'ocr' })
     expect(await screen.findByTestId('ocr-history-empty')).toHaveTextContent('还没有识别记录')
-    expect(screen.getByTestId('ocr-history-empty')).toHaveTextContent('只保存在这台电脑上')
+    expect(screen.getByTestId('ocr-history-empty')).toHaveTextContent('仅保存在本机')
   })
 
   it('同步识别历史时：空状态不说只保存在本机；清空的确认注明其他设备也会清除', async () => {
     historyHarness([], false, true)
     const first = renderAt({ kind: 'settings', section: 'ocr' })
     const off = await screen.findByTestId('ocr-history-empty')
-    expect(off).toHaveTextContent('同步到你的其他设备')
-    expect(off).not.toHaveTextContent('只存在这台电脑上')
+    expect(off).toHaveTextContent('结果和缩略图会加密同步到你的其他设备')
+    expect(off).toHaveTextContent('原图取决于图片同步设置')
+    expect(off).not.toHaveTextContent('仅保存在本机')
     first.unmount()
     resetSettingsStore()
     historyHarness([], true, true)
     const second = renderAt({ kind: 'settings', section: 'ocr' })
     const on = await screen.findByTestId('ocr-history-empty')
-    expect(on).toHaveTextContent('同步到你的其他设备')
-    expect(on).not.toHaveTextContent('只保存在这台电脑上')
+    expect(on).toHaveTextContent('识别结果与缩略图会加密同步到其他设备')
+    expect(on).toHaveTextContent('原图取决于图片同步设置')
+    expect(on).not.toHaveTextContent('仅保存在本机')
     second.unmount()
     resetSettingsStore()
 
@@ -320,7 +322,7 @@ describe('识别历史（设置 › OCR）', () => {
       expect(h.callsOf('settings_patch').at(-1)?.patch).toEqual({ ocr: { history: false } }),
     )
     const prompt = await screen.findByTestId('ocr-history-off-prompt')
-    expect(prompt).toHaveTextContent('已保存的 2 条记录')
+    expect(prompt).toHaveTextContent('本机保存的 2 条记录')
     // 焦点在安全的一侧（保留）
     expect(within(prompt).getByRole('button', { name: '保留' })).toHaveFocus()
     // 开关已经关了：危险按钮只说「清空 N 条」，不再说「关闭并清空」

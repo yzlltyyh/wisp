@@ -200,7 +200,7 @@ describe('模型卡的状态与操作', () => {
     )
     fireEvent.click(within(card).getByTestId('offline-model-index_translate_9b-download'))
     const confirm = await screen.findByTestId('offline-model-index_translate_9b-confirm')
-    expect(confirm).toHaveTextContent('这台设备的内存偏少')
+    expect(confirm).toHaveTextContent('本机内存偏少')
     expect(h.callsOf('offline_model_download')).toHaveLength(0)
     fireEvent.click(screen.getByTestId('offline-model-index_translate_9b-confirm-ok'))
     await waitFor(() =>
@@ -220,7 +220,7 @@ describe('模型卡的状态与操作', () => {
     )
     fireEvent.click(await screen.findByTestId('offline-model-index_translate_9b-download'))
     const confirm = await screen.findByTestId('offline-model-index_translate_9b-confirm')
-    expect(confirm).toHaveTextContent('显卡尚未检测，没有独立显卡时会很慢')
+    expect(confirm).toHaveTextContent('尚未检测显卡，没有独立显卡时会运行较慢')
     expect(h.callsOf('offline_model_download')).toHaveLength(0)
     fireEvent.click(screen.getByTestId('offline-model-index_translate_9b-confirm-ok'))
     await waitFor(() => expect(h.callsOf('offline_model_download')).toHaveLength(1))
@@ -237,7 +237,7 @@ describe('模型卡的状态与操作', () => {
       }),
     )
     const card = await row('index_translate_9b')
-    expect(card).toHaveTextContent('只有集成显卡，和在 CPU 上运行一样较慢')
+    expect(card).toHaveTextContent('仅有集成显卡，运行速度可能与使用 CPU 时相近')
     fireEvent.click(within(card).getByTestId('offline-model-index_translate_9b-resume'))
     const confirm = await screen.findByTestId('offline-model-index_translate_9b-confirm')
     expect(confirm).toHaveTextContent('仍要下载 Index-Translate 9B')
@@ -286,7 +286,7 @@ describe('模型卡的状态与操作', () => {
     fireEvent.click(screen.getByTestId('offline-open-folder'))
     await waitFor(() => expect(h.callsOf('offline_reveal')).toHaveLength(1))
     expect(screen.getByTestId('offline-runtime-onnx_runtime-delete')).toBeDisabled()
-    expect(screen.getByTestId('offline-runtime-onnx_runtime')).toHaveTextContent('不能单独删除')
+    expect(screen.getByTestId('offline-runtime-onnx_runtime')).toHaveTextContent('无法单独删除')
     fireEvent.click(screen.getByTestId('offline-runtime-llama_cpp-delete'))
     await waitFor(() =>
       expect(h.callsOf('offline_runtime_delete')).toEqual([{ runtime: 'llama_cpp' }]),

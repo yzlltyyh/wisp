@@ -526,7 +526,7 @@ describe('识别流程', () => {
       done({ truncated: 'max_tokens', no_text: true }),
     )
     const empty = screen.getByTestId('ocr-empty')
-    expect(empty).toHaveTextContent('没有产出识别结果')
+    expect(empty).toHaveTextContent('未能生成识别结果')
     expect(empty).toHaveTextContent('可以切换模型，或调高输出上限。')
     // 空状态已经说明原因：状态行只留模型 · 耗时（琥珀色的重复原因把模型名挤掉）
     const status = screen.getByTestId('status-line')
@@ -800,7 +800,7 @@ describe('重新识别', () => {
     await recognize()
     fireEvent.change(screen.getByTestId('ocr-text'), { target: { value: '改过的' } })
     act(() => mod('KeyR'))
-    expect(screen.getByTestId('ocr-confirm')).toHaveTextContent('重新识别会覆盖你的修改')
+    expect(screen.getByTestId('ocr-confirm')).toHaveTextContent('重新识别将覆盖当前修改')
     expect(screen.getByTestId('ocr-confirm-ok').querySelector('kbd, .ui-kbd-inline')).not.toBeNull()
     expect(callsOf('ocr_start')).toHaveLength(0)
     act(() => mod('KeyR'))
@@ -857,7 +857,7 @@ describe('排版', () => {
       text: PARAS,
     })
     expect(screen.getByTestId('inline-toast')).toHaveTextContent('已复制')
-    expect(screen.getByTestId('ocr-announce')).toHaveTextContent('已切换为「原样」，已复制')
+    expect(screen.getByTestId('ocr-announce')).toHaveTextContent('已切换为「原样」并已复制')
   })
 
   it('读屏不重复：切换排版的播报已经带上「已复制」，底栏的「已复制」只显示不播报；⌘C 的「已复制」照常播报', async () => {
@@ -866,7 +866,7 @@ describe('排版', () => {
     await settle()
     fireEvent.click(screen.getByTestId('ocr-layout-toggle'))
     await settle()
-    expect(screen.getByTestId('ocr-announce')).toHaveTextContent('已切换为「去掉空行」，已复制')
+    expect(screen.getByTestId('ocr-announce')).toHaveTextContent('已切换为「去掉空行」并已复制')
     const toast = screen.getByTestId('inline-toast')
     expect(toast).toHaveTextContent('已复制')
     // 播报只有一处：底栏提示从无障碍树里隐去（它所在的 aria-live 区域不再念一遍）
@@ -890,7 +890,7 @@ describe('排版', () => {
     expect(within(menu).getAllByRole('menuitemradio')).toHaveLength(4)
     const reflow = screen.getByTestId('ocr-layout-menu-item-reflow')
     expect(reflow).toHaveTextContent('合并段内换行')
-    expect(reflow).toHaveTextContent('把 PDF 里的硬换行连成段落')
+    expect(reflow).toHaveTextContent('将 PDF 等文档中的断行合并为段落')
     fireEvent.click(reflow)
     await settle()
     expect(box().value).toBe('被硬换行断开的句子\n\n第二段')
@@ -916,7 +916,7 @@ describe('排版', () => {
     fireEvent.click(screen.getByTestId('ocr-layout-caret'))
     const reflow = await screen.findByTestId('ocr-layout-menu-item-reflow')
     expect(reflow).toHaveAttribute('aria-disabled', 'true')
-    expect(reflow).toHaveTextContent('没有可以合并的段内换行')
+    expect(reflow).toHaveTextContent('没有可合并的段内换行')
   })
 
   it('会话排版在当前模式下不可用：逐行选了合并段内换行、换到段落模式重新识别后显示识别文本，按钮与勾选回到原样（与交付一致）', async () => {
@@ -1016,7 +1016,7 @@ describe('排版', () => {
     fireEvent.click(screen.getByTestId('ocr-layout-caret'))
     const remove = await screen.findByTestId('ocr-layout-menu-item-remove_blank_lines')
     expect(remove).toHaveAttribute('aria-disabled', 'true')
-    expect(remove).toHaveTextContent('文字里没有空行')
+    expect(remove).toHaveTextContent('文本中没有空行')
     fireEvent.click(screen.getByTestId('ocr-layout-menu-item-join_lines'))
     await settle()
     expect(box().value).toBe('第一行第二行')
@@ -1037,7 +1037,7 @@ describe('排版', () => {
       expect(item).toHaveAttribute('aria-disabled', 'true')
     }
     fireEvent.click(screen.getByTestId('ocr-layout-menu-item-discard'))
-    expect(screen.getByTestId('ocr-confirm')).toHaveTextContent('放弃修改会恢复为识别结果')
+    expect(screen.getByTestId('ocr-confirm')).toHaveTextContent('放弃修改将恢复为原始识别结果')
     expect(box().value).toBe('改了')
     fireEvent.click(screen.getByTestId('ocr-confirm-ok'))
     expect(box().value).toBe(PARAS)
@@ -1789,7 +1789,7 @@ describe('未就绪与固定窗口', () => {
       }),
     )
     expect(screen.getByText('截图失败')).toBeInTheDocument()
-    expect(screen.getByText('可能被其他截图工具占用，或显示器刚刚变化。')).toBeInTheDocument()
+    expect(screen.getByText('可能被其他截图工具占用，或显示器配置刚刚变化。')).toBeInTheDocument()
     const retry = screen.getByTestId('not-ready-card-retry')
     expect(retry).toHaveTextContent('重新截图')
     expect(retry).toHaveTextContent('⌥S')
@@ -1825,7 +1825,7 @@ describe('未就绪与固定窗口', () => {
       }),
     )
     expect(
-      screen.getByText('这一版在 Wayland 会话下无法截图。需要截图时，请切换到 X11 会话'),
+      screen.getByText('当前版本在 Wayland 会话下无法截图，如需截图请切换到 X11 会话'),
     ).toBeInTheDocument()
     expect(screen.queryByTestId('not-ready-card-retry')).toBeNull()
   })

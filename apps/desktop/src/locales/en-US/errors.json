@@ -2,117 +2,117 @@
   "code": {
     "auth": {
       "title": "Invalid API key or missing permission",
-      "detail": "Check the key and account access for “{provider}”",
-      "detail_generic": "Check your API key and account access"
+      "detail": "Check the API key and account permissions for “{provider}”",
+      "detail_generic": "Check your API key and account permissions"
     },
     "not_found": {
       "title": "Model or endpoint not found",
-      "detail": "Requested {url}; try adding or removing /v1",
-      "detail_generic": "Check the model ID and endpoint; try adding or removing /v1"
+      "detail": "Requested {url} — try adding or removing /v1",
+      "detail_generic": "Check the model ID and Base URL — try adding or removing /v1"
     },
     "no_vision": {
-      "title": "This model can't read images",
-      "detail": "Switch to a model with image input, or set a vision model for OCR in Settings"
+      "title": "This model doesn’t support images",
+      "detail": "Switch to a model with image support, or choose a vision model for OCR in Settings"
     },
     "image_too_large": {
       "title": "Image is too large",
-      "detail": "Capture a smaller area, or lower the max image size in Settings"
+      "detail": "Capture a smaller area, or lower “Maximum image size” in Settings"
     },
     "param_unsupported": {
-      "title": "Some parameters are unsupported",
+      "title": "Some parameters aren’t supported",
       "detail": "Unsupported parameters were removed automatically"
     },
     "too_long": {
-      "title": "Text exceeds the model's context length",
-      "detail": "Shorten the text, or switch to a model with a longer context"
+      "title": "Text exceeds the model’s context limit",
+      "detail": "Shorten the text, or switch to a model with a larger context"
     },
     "quota": {
       "title": "Quota exhausted or billing not enabled",
-      "detail": "Check your balance and billing in the provider's console"
+      "detail": "Check your balance and billing settings in the provider’s console"
     },
     "rate_limited": {
       "title": "Too many requests",
-      "reason": "The provider is temporarily limiting how often you can send requests",
+      "reason": "The provider is temporarily rate-limiting requests",
       "detail": "Retry in {n}s",
       "detail_ready": "You can retry now",
       "detail_generic": "Wait a moment and try again"
     },
     "upstream": {
       "title": "Service temporarily unavailable",
-      "detail": "The server returned {status}",
-      "detail_generic": "The server can't handle the request right now"
+      "detail": "The server returned {status}. Try again shortly",
+      "detail_generic": "The server can’t handle this request right now. Try again shortly"
     },
     "content_filter": {
-      "title": "Blocked by the provider's content filter",
+      "title": "Blocked by the provider’s content filter",
       "detail": "Switch model and try again"
     },
     "network": {
       "title": "Network connection failed",
-      "detail": "Check your network or proxy"
+      "detail": "Check your network or proxy settings"
     },
     "timeout": {
-      "title": "Timed out waiting for a response",
-      "detail": "The network or service is slow. Retry, or raise the timeout"
+      "title": "Request timed out",
+      "detail": "The network or service is slow. Retry, or raise the timeout in service settings"
     },
     "cancelled": {
-      "title": "Cancelled",
+      "title": "Canceled",
       "detail": "Generation stopped"
     },
     "protocol": {
       "title": "Unrecognized response",
-      "detail": "base_url may point to a web page instead of an API"
+      "detail": "Base URL may point to a web page instead of an API. Check the service settings"
     },
     "not_configured": {
-      "title": "No model connected yet",
-      "detail": "Add a service and choose a default model in Settings"
+      "title": "No model set up yet",
+      "detail": "Add a model service and choose a default model in Settings, or download an offline model"
     },
     "keychain": {
-      "title": "Can't read the API key",
-      "detail": "Access was denied or the credential store is busy. Try again and choose Allow if the system asks, or enter the key again."
+      "title": "Can’t read the API key",
+      "detail": "Access was denied or the credential store is busy. Retry and choose Allow if prompted, or re-enter the API key in Settings"
     },
     "internal": {
       "title": "Something went wrong",
-      "detail": "Please retry. If it keeps happening, export diagnostics from About"
+      "detail": "Try again. If it keeps happening, export diagnostics from Settings › About"
     },
     "local_runtime": {
-      "title": "The offline model hit a problem",
-      "detail": "Please retry. If it keeps happening, free memory or download the model again in Settings › Offline models"
+      "title": "Offline model failed to run",
+      "detail": "Try again. If it keeps happening, free memory or redownload the model in Settings › Offline models"
     }
   },
   "subcode": {
-    "region": "This service isn't available in your region",
-    "thinking_exhausted": "The model used up its output budget while thinking",
+    "region": "This service isn’t available in your region",
+    "thinking_exhausted": "The model used up its output limit while thinking",
     "connection_lost": "The connection dropped mid-response",
     "html_body": "The server returned a web page instead of an API response",
-    "version_hint": "The endpoint may be missing or have an extra /v1"
+    "version_hint": "The Base URL may be missing or have an extra /v1"
   },
   "hint": {
-    "check_key": "Check that the API key is correct and can access this model",
-    "region": "Use a regional endpoint or a proxy",
+    "check_key": "Check that your API key is correct and has access to this model",
+    "region": "Try a different regional endpoint or use a proxy",
     "check_model": "Check the spelling of the model ID",
-    "try_v1": "Try adding or removing /v1 in the endpoint",
-    "pick_vision_model": "Choose a model with image input for OCR",
-    "shrink_image": "Capture a smaller area, or lower the max image size",
-    "shorten_text": "Shorten the text, or use a model with a longer context",
+    "try_v1": "Try adding or removing /v1 in the Base URL",
+    "pick_vision_model": "Choose a model with image support for OCR",
+    "shrink_image": "Capture a smaller area, or lower “Maximum image size”",
+    "shorten_text": "Shorten the text, or switch to a model with a larger context",
     "check_billing": "Check your balance and billing settings",
     "retry_later": "Wait a moment and try again",
-    "retry": "You can retry right away",
+    "retry": "You can retry now",
     "switch_model": "Switch model and try again",
-    "check_network": "Check your network connection or proxy",
-    "adjust_timeout": "Raise the timeout in the service settings",
-    "check_protocol": "Check that the protocol matches the base_url",
-    "check_settings": "Check the service settings",
-    "param_adjusted": "Incompatible parameters were adjusted. Click Retry",
-    "param_rejected": "The model rejected a request parameter. Switch model or check the service template",
+    "check_network": "Check your network connection or proxy settings",
+    "adjust_timeout": "Raise the timeout in service settings",
+    "check_protocol": "Check that the protocol matches the Base URL",
+    "check_settings": "Check the model service settings",
+    "param_adjusted": "Incompatible parameters were adjusted — click Retry",
+    "param_rejected": "The model rejected a request parameter. Switch model or check the service settings",
     "local": {
-      "out_of_memory": "Not enough free memory. Close some apps or use a smaller model, then retry",
-      "vc_runtime_missing": "The Microsoft Visual C++ runtime is missing. Install it, then retry",
-      "system_library_missing": "A system library the inference component needs is missing. Update your system or install it, then retry",
-      "gpu_failed": "GPU acceleration failed. Turn off GPU acceleration in settings, then retry",
-      "start_failed": "The inference component could not start, possibly blocked by security software. Delete it in settings and download it again",
-      "crashed": "The offline model stopped unexpectedly. Please retry",
-      "model_corrupt": "Model files are missing or damaged. Download the model again in settings",
-      "load_timeout": "Loading the model timed out. Please retry; the first load can take longer on a slow disk"
+      "out_of_memory": "Not enough free memory. Close some apps or use a smaller offline model, then retry",
+      "vc_runtime_missing": "Microsoft Visual C++ runtime is missing. Install it, then retry",
+      "system_library_missing": "A system library required by the inference runtime is missing. Update your system or install the library, then retry",
+      "gpu_failed": "GPU acceleration failed. Turn off “Use GPU acceleration” in Settings › Offline models, then retry",
+      "start_failed": "The runtime couldn’t start — security software may be blocking it. Delete and redownload it in Settings › Offline models",
+      "crashed": "The offline model stopped unexpectedly. Try again",
+      "model_corrupt": "Model files are missing or damaged. Redownload the model in Settings › Offline models",
+      "load_timeout": "Loading the model timed out. Try again — the first load can take longer on slower drives"
     }
   },
   "details": {
@@ -129,7 +129,7 @@
     "open_settings": "Open settings",
     "choose_model": "Choose model",
     "switch_model": "Switch model",
-    "vc_runtime": "Get the runtime"
+    "vc_runtime": "Download runtime"
   },
   "ipc": {
     "invalid_argument": "Invalid argument",
@@ -137,7 +137,7 @@
     "not_ready": "Not ready yet",
     "permission": "Missing system permission",
     "platform": "Not supported on this platform",
-    "keychain": "Couldn’t access the system credential store. If the system asks for permission, try again and choose Allow.",
+    "keychain": "Couldn’t access the system credential store. If prompted by the system, retry and choose Allow.",
     "io": "File access failed",
     "llm": "Model request failed",
     "conflict": "Conflict",
@@ -148,42 +148,42 @@
     "accessibility_missing": "Accessibility permission is missing",
     "screen_recording_missing": "Screen Recording permission is missing",
     "input_monitoring_missing": "Input Monitoring permission is missing",
-    "hooks_not_compiled": "This build doesn't include mouse and key triggers",
+    "hooks_not_compiled": "This build doesn’t include mouse and key triggers",
     "no_permission_model": "No separate permission is needed on this platform",
-    "wayland": "Not supported on Wayland",
-    "wayland_selection": "Selected text can't be read on Wayland. Copy it first",
-    "wayland_simulated_copy": "Copy can't be simulated on Wayland",
-    "wayland_paste": "Auto-paste isn't available on Wayland. The content was copied",
-    "wayland_hotkeys": "Global shortcuts can't be registered on Wayland. Bind them in system settings",
-    "wayland_capture": "Screenshots aren't available in a Wayland session in this version. To take screenshots, switch to an X11 session",
+    "wayland": "Not supported in a Wayland session",
+    "wayland_selection": "Can’t read selected text directly on Wayland. Copy it first",
+    "wayland_simulated_copy": "Can’t simulate copy on Wayland",
+    "wayland_paste": "Automatic pasting isn’t available on Wayland — content was copied to the clipboard",
+    "wayland_hotkeys": "Global shortcuts can’t be registered on Wayland. Bind them in system settings",
+    "wayland_capture": "Screenshots aren’t supported on Wayland in this version. Switch to an X11 session to take screenshots",
     "wayland_clipboard_watch": "The clipboard can’t be recorded in the background on Wayland",
-    "wayland_input_hooks": "Mouse and key triggers aren't supported on Wayland",
+    "wayland_input_hooks": "Mouse and key triggers aren’t supported on Wayland",
     "wayland_clipboard": "Clipboard access is limited on Wayland",
-    "wayland_clipboard_bridge": "This desktop doesn't let background apps write to the clipboard. Copy from the panel instead",
-    "wayland_focus": "Focus can't be restored to the original window on Wayland",
+    "wayland_clipboard_bridge": "This desktop doesn’t allow background apps to write to the clipboard. Copy from the panel instead",
+    "wayland_focus": "Can’t return focus to the original window on Wayland",
     "no_display": "No graphical display found",
-    "x11_connect_failed": "Can't connect to the X11 server",
-    "x11_missing_xtest": "The XTest extension is missing, so keys can't be simulated",
-    "x11_missing_xfixes": "The XFixes extension is missing, so the clipboard can’t be recorded",
-    "x11_missing_xinput": "The XInput2 extension is missing, so triggers are unavailable",
-    "x11_mouse_button_busy": "Another app is using the side mouse buttons, so their bindings have no effect",
-    "x11_middle_button": "On X11 the middle button pastes the selection, so it can't be used as a trigger",
-    "clipboard_too_large": "The clipboard is too large, so Wisp didn't copy the selection automatically",
-    "clipboard_watch_unavailable": "The clipboard can’t be recorded"
+    "x11_connect_failed": "Can’t connect to the X11 display server",
+    "x11_missing_xtest": "XTest extension is missing, so keys can’t be simulated",
+    "x11_missing_xfixes": "XFixes extension is missing, so the clipboard can’t be recorded",
+    "x11_missing_xinput": "XInput2 extension is missing, so extra triggers aren’t available",
+    "x11_mouse_button_busy": "Side mouse buttons are in use by another app, so their bindings won’t work",
+    "x11_middle_button": "On X11, the middle button pastes the selection and can’t be used as a trigger",
+    "clipboard_too_large": "Clipboard content is too large, so Wisp skipped auto-copying the selection",
+    "clipboard_watch_unavailable": "Clipboard can’t be recorded"
   },
   "capture": {
-    "backend": "The screenshot didn't go through. Please try again.",
-    "no_displays": "No display is available to capture.",
-    "unsupported": "This desktop doesn't support screenshots."
+    "backend": "Couldn’t capture the screen. Try again.",
+    "no_displays": "No display available to capture.",
+    "unsupported": "Screenshots aren’t supported in this desktop environment."
   },
   "sync": {
-    "passphrase": "That sync password is wrong. Enter the one you set on your other devices.",
-    "passphrase_weak": "The sync password needs at least 12 characters.",
-    "passphrase_reused": "The sync password can’t be the same as your app password, account or server address.",
+    "passphrase": "Sync password is incorrect. Enter the one you set on your other devices.",
+    "passphrase_weak": "Sync password must be at least 12 characters.",
+    "passphrase_reused": "Sync password can’t match your app password, account, or server address.",
     "https_required": "Only local network addresses can use http. Use an https:// address instead.",
-    "invalid_url": "That server address isn’t valid. It should start with https:// and have no “?”, “#” or account name.",
+    "invalid_url": "Invalid server address. It must start with https:// and can’t include “?”, “#”, or credentials.",
     "not_connected": "Sync isn’t connected.",
-    "busy": "Sync is busy. Try again in a moment.",
-    "credentials_missing": "The saved password is missing. Enter your app password again."
+    "busy": "Sync is already in progress. Try again in a moment.",
+    "credentials_missing": "Saved password not found. Enter your app password again."
   }
 }

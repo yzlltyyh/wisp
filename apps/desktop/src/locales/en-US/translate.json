@@ -1,12 +1,12 @@
 {
   "a11y": {
-    "view": "Translation panel",
+    "view": "Translation result",
     "source": "Source text",
     "result": "Translated text",
     "style_menu": "Translation style",
     "style_menu_current": "Translation style: {name}",
     "model_menu": "Switch model",
-    "swap_unavailable": "The text is already {lang}; swapping wouldn’t change the result"
+    "swap_unavailable": "The text is already in {lang}, so swapping wouldn’t change the result"
   },
   "status": {
     "waiting": "Waiting for response…",
@@ -15,7 +15,7 @@
     "proofreading": "Proofreading…",
     "reviewing": "Reviewing translation…",
     "improving": "Improving translation…",
-    "no_improvement": "No further improvement needed",
+    "no_improvement": "No improvements needed",
     "refined": "Improved",
     "original": "Original translation",
     "copied_selection": "Selection copied",
@@ -46,7 +46,7 @@
     "back": "Back",
     "default": "Default model",
     "default_hint": "From settings",
-    "none": "No models available yet"
+    "none": "No models available"
   },
   "task_title": {
     "polish": "Polish",
@@ -56,7 +56,7 @@
     "title": "This text is quite long",
     "detail": "{chars} · about {tokens} tokens",
     "eta": "est. {time}",
-    "truncate_warning": "Over {limit} — the translation may be cut off",
+    "truncate_warning": "Over {limit} — translation may be cut off",
     "continue": "Translate anyway",
     "cancel": "Cancel"
   },

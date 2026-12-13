@@ -191,14 +191,15 @@ export function setSaveErrorHandler(handler: (error: WispIpcError) => void): voi
  * 写入设置（JSON Merge Patch）。乐观更新 → `settings_patch` → 以返回的快照为准。
  * 返回是否成功（调用方通常不需要关心，失败已经提示并回滚）。
  */
-export async function patchSettings(patch: Patch): Promise<boolean> {
+export async function patchSettings(
+  patch: Patch,
+  onError?: WriteOptions['onError'],
+): Promise<boolean> {
   dropOverlapping(patch)
   return writeSettings(
     (s) => mergePatch<Settings>(s, patch),
     () => api.settingsPatch(patch),
-    {
-      command: 'settings_patch',
-    },
+    { command: 'settings_patch', onError },
   )
 }
 

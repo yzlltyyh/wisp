@@ -1,24 +1,24 @@
 # scripts/perf —— 性能采集、冒烟与门禁
 
-三端空闲开销的采集脚本、`WISP_SMOKE` 冒烟、性能记录的格式（`wisp.perf/1`）与门禁。CI（`.github/workflows/ci.yml`）的冒烟、会话后测量与面板回收对照都调用这里的脚本，门禁读 `baselines/` 下的基线。
+本目录包含三端空闲开销采集脚本、`WISP_SMOKE` 冒烟运行器、性能记录格式定义（`wisp.perf/1`）以及基线比对门禁。CI（`.github/workflows/ci.yml`）的冒烟、会话后测量与面板回收对照作业均调用这里的脚本，门禁基线位于 `baselines/`。
 
 | 文件 | 作用 |
 | --- | --- |
-| `measure-macos.sh` / `measure-linux.sh` / `measure-windows.ps1` | 各平台空闲采样（主进程与 WebView 进程各自的 RSS、CPU、唤醒），交给 `record.mjs` 汇总；都支持 `--dry-run`（`-DryRun`），CI 在对应 runner 上跑；都支持 `--exercise` / `--settle`（`-Exercise` / `-Settle`）测「用过之后」的空闲，并把应用日志交给 exercise（`WISP_LOG`）与 record.mjs 核对（`idle.session`）。`--app` 时带 `--autostart` 启动；macOS / Linux 默认隔离 HOME（Linux 连同 XDG 目录）并在其中写入测量设置（`--settings preset`：更新检查关闭、日志级别 debug，见 `exercise.mjs`）；**Windows 无法隔离**（Wisp 用已知文件夹），`-App` 必须加 `-UseRealProfile` 确认。macOS 另有 `--window-end`（采样终点钉在 exercise 结束后的固定秒数） |
-| `exercise.mjs` | 会话后测量的「用一次 Wisp」：往剪贴板灌一批有代表性的条目（文本 / 代码 / 链接 / 颜色值 / 长文 / PNG），依次唤出、关闭输入与剪贴板面板，**每一步由应用的 debug 日志核对**（失焦先隐藏、再次 `--trigger` 把面板重新打开时再关一次），结束时保证没有面板在屏幕上；`--write-settings <settings.json>` 写入测量设置 |
-| `macos-thread-wakeups.py` / `linux-thread-wakeups.py` / `windows-thread-wakeups.ps1` | 空闲唤醒的**按线程归因**：计数窗口首尾各读一次每个线程的唤醒 / 上下文切换与 CPU，列出哪些线程在醒、各自的次数与等待点。Windows 版不需要管理员权限：线程名（GetThreadDescription）、起始模块 + 偏移、等待原因，`-Stacks <文件>` 另用 cdb 非侵入附加转储等待栈，`-SelfTest` 自检 |
-| `windows-tray-probe.ps1` | Windows 托盘图标「离开检测」定时器的复测（`vendor/tray-icon` 的补丁）：找到 Wisp 的托盘窗口与图标，`-Mode Input`（`SendInput`，经资源管理器转发，最接近真实悬停）或 `-Mode Post`（直接投递托盘回调消息，合成）走「停在图标上」「停 100 ms 后一下跳走」两个场景，只数托盘窗口所在 UI 线程的上下文切换；需要交互桌面，会移动光标（结束时放回）；退出码 0 通过、1 定时器没停、2 资源管理器没有转发（结论不成立） |
-| `macos-webkit.py` | macOS 上按「负责进程」找出属于 Wisp 的 WebKit XPC 进程并取 phys_footprint（measure-macos.sh、run-smoke.mjs 调用） |
-| `compare-records.mjs` | 几份性能记录的空闲段并排成表（CI 的会话后测量、panel-recycle 作业的摘要用） |
-| `macos-webview-probe.swift` | macOS dry-run 用的最小 WKWebView 应用（验证 WebView 归属与 WebView 的 CPU / 唤醒采样） |
-| `record.mjs` | 原始样本 → 性能记录（`wisp.perf/1`），按 schema 校验后写 `target/perf/<date>-<os>.json`（`--out` 可改） |
-| `latency-report.mjs` | 从 Wisp 日志或冒烟报告计算 prepare→shown 的 p50 / p95；另按 `page=` 分组（冷唤出单列）、拆分 ready→窗口上屏 / 成为 key、统计每次启动后的第一次唤出与 Overlay 上屏 |
-| `run-smoke.mjs` | 以 `WISP_SMOKE=1 WISP_FAKE_LLM=1` 启动构建产物，等它写出冒烟报告并退出；`--webview`（默认关闭）时在 macOS / Linux 上每秒采样 WebView 进程内存，写进报告的 `webview` 段（只记录，见下）|
-| `smoke-gate.mjs` | 冒烟报告 / 性能记录与基线比较的门禁（`--ci` 为 CI 口径；`--require-webview` / `--expect-state` / `--expect-views` / `--webview-gate` 见「门禁规则」） |
-| `perf-record.schema.json` / `smoke-report.schema.json` | 两种 JSON 的正式格式（JSON Schema 2020-12） |
-| `lib.mjs` | 各脚本共用的统计、日志解析与 JSON Schema 校验（只依赖 Node 内置模块） |
-| `baselines/` | 门禁的基线（见「基线」）：`macos.json`（本机 macOS 26）、`macos-15.json`（GitHub 的 macos-15 runner） |
-| `examples/` | 格式样例与自检用的真实记录（`smoke-gate.mjs --self-test` 会校验它们）：`smoke-report.failed-run.json` 是一次没有通过的真实冒烟输出（TranslateText 没有被处理，按预期不通过；`log_file` 换成了相对路径）；`perf-post-{hot,recycled}.macos-15.json` 是生成 runner 基线的两份会话后记录 |
+| `measure-macos.sh` / `measure-linux.sh` / `measure-windows.ps1` | 各平台空闲采样脚本（分别采集主进程与 WebView 进程的 RSS、CPU、唤醒频率），交由 `record.mjs` 汇总。三端均支持 `--dry-run`（`-DryRun`，CI 在对应 runner 上验证），也支持 `--exercise` / `--settle`（`-Exercise` / `-Settle`）测量「用过之后」的空闲，并自动把应用日志传给 exercise（`WISP_LOG`）与 `record.mjs` 核对（`idle.session`）。传入 `--app` 时附带 `--autostart` 启动：macOS / Linux 默认隔离 HOME（Linux 同时隔离 XDG 目录）并写入测量设置（`--settings preset`：关闭更新检查、日志级别 `debug`，见 `exercise.mjs`）；**Windows 无法隔离**（Wisp 使用系统已知文件夹），使用 `-App` 时必须显式加 `-UseRealProfile` 确认。macOS 另提供 `--window-end`，可将采样终点钉在 exercise 结束后的固定秒数 |
+| `exercise.mjs` | 会话后测量的「模拟使用」脚本：往剪贴板写入一批典型条目（文本 / 代码 / 链接 / 颜色值 / 长文 / PNG），再依次唤出并关闭输入面板与剪贴板面板；**每一步通过应用 debug 日志核对状态**（防止面板因失焦提前隐藏、再次 `--trigger` 反而重新打开），结束时确保无面板残留在屏幕上。支持 `--write-settings <settings.json>` 写入测量设置 |
+| `macos-thread-wakeups.py` / `linux-thread-wakeups.py` / `windows-thread-wakeups.ps1` | 空闲唤醒的**按线程归因工具**：在采样窗口首尾各读一次各线程的唤醒 / 上下文切换与 CPU，列出活跃线程、唤醒次数及等待点。Windows 版无需管理员权限，输出线程名（`GetThreadDescription`）、起始模块 + 偏移及等待原因；`-Stacks <文件>` 可经 `cdb` 非侵入附加转储等待栈，`-SelfTest` 用于自检 |
+| `windows-tray-probe.ps1` | Windows 托盘图标「离开检测」定时器的专项复测（对应 `vendor/tray-icon` 补丁）：定位 Wisp 托盘窗口与图标，按 `-Mode Input`（`SendInput` 经资源管理器转发，最贴近真实悬停）或 `-Mode Post`（直接投递托盘回调消息）执行「停在图标上」「停 100 ms 后移开」两个场景，只统计托盘 UI 线程的上下文切换。需要交互式桌面，运行期间会移动光标并在结束时复位；退出码 `0` 通过、`1` 定时器未停、`2` 资源管理器未转发（结论无效） |
+| `macos-webkit.py` | macOS 上按「负责进程」筛选归属于 Wisp 的 WebKit XPC 进程并采集 `phys_footprint`（由 `measure-macos.sh`、`run-smoke.mjs` 调用） |
+| `compare-records.mjs` | 将多份性能记录的空闲指标并排成对比表（用于 CI 会话后测量及 `panel-recycle` 作业摘要） |
+| `macos-webview-probe.swift` | macOS `--dry-run` 使用的最小 WKWebView 探针，用于验证 WebView 归属及 CPU / 唤醒采样 |
+| `record.mjs` | 将原始采样汇总为 `wisp.perf/1` 性能记录，按 JSON Schema 校验后输出到 `target/perf/<date>-<os>.json`（可用 `--out` 指定路径） |
+| `latency-report.mjs` | 从 Wisp 日志或冒烟报告统计 `prepare→shown` 的 p50 / p95；支持按 `page=` 分组（单列冷唤出）、拆分 `ready→窗口上屏 / 成为 key`，并统计每次启动后的首次唤出与 Overlay 上屏耗时 |
+| `run-smoke.mjs` | 以 `WISP_SMOKE=1 WISP_FAKE_LLM=1` 启动构建产物，等待其写出冒烟报告并退出；传入 `--webview`（默认关闭）时会在 macOS / Linux 上每秒采样 WebView 内存并写入报告的 `webview` 段（仅记录，见下文） |
+| `smoke-gate.mjs` | 将冒烟报告或性能记录与基线比对的门禁脚本（`--ci` 为 CI 口径；`--require-webview` / `--expect-state` / `--expect-views` / `--webview-gate` 见[门禁规则](#门禁规则smoke-gatemjs)） |
+| `perf-record.schema.json` / `smoke-report.schema.json` | 性能记录与冒烟报告的正式 Schema（JSON Schema 2020-12） |
+| `lib.mjs` | 脚本公共模块：统计计算、日志解析与 JSON Schema 校验（仅依赖 Node 内置模块） |
+| `baselines/` | 门禁基线目录（见[基线](#基线)）：`macos.json`（本机 macOS 26）、`macos-15.json`（GitHub `macos-15` runner） |
+| `examples/` | 格式样例与自检用的真实记录（`smoke-gate.mjs --self-test` 会校验）：`smoke-report.failed-run.json` 是一份未通过的真实冒烟输出（`TranslateText` 未被处理，按预期失败；`log_file` 改为相对路径）；`perf-post-{hot,recycled}.macos-15.json` 是构建 runner 基线所用的两份会话后记录 |
 
 ## 常用命令
 
@@ -69,82 +69,92 @@ node scripts/perf/exercise.mjs --self-test
 
 ### WebView 进程的归属与测量
 
-WebView 的内存、CPU、唤醒与主进程**分别**采集：「空闲零 CPU」有一半在前端（隐藏后必须停掉的 rAF、定时器、Observer、CSS 动画），这类泄漏只会体现在 WebView 进程上。
+主进程与 WebView 进程的内存、CPU 和唤醒频率**分别**采集：前端在面板隐藏后必须停掉所有 `rAF`、定时器、Observer 与 CSS 动画，否则造成的空闲泄漏只会暴露在 WebView 进程上。
 
 | 平台 | 归属方式 | `webview_attribution` |
 | --- | --- | --- |
-| macOS | `com.apple.WebKit.*` 中「负责进程」（`responsibility_get_pid_responsible_for_pid`）是 Wisp 的那些。只有经 LaunchServices 启动（访达、`open`、登录项、`--app <Wisp.app>`）时 Wisp 才是自己的负责进程，匹配是精确的；从终端 / IDE 直接执行可执行文件时（`./target/release/wisp-desktop`、`pnpm dev`）负责进程是终端，只能按「同一负责进程且启动不早于 Wisp」近似匹配，可能混入同一终端里随后启动的其他 WebKit 应用 | `responsible` / `responsible-approx`（门禁告警） |
-| Linux | 主进程后代中名字以 `WebKit` 开头的进程（`WebKitWebProcess`、`WebKitNetworkProcess`） | `descendants` |
+| macOS | 在 `com.apple.WebKit.*` 进程中筛选「负责进程」（`responsibility_get_pid_responsible_for_pid`）为 Wisp 的项。只有经 LaunchServices 启动（访达、`open`、登录项、`--app <Wisp.app>`）时 Wisp 才是自身负责进程，匹配结果精确；若从终端或 IDE 直接启动二进制（`./target/release/wisp-desktop`、`pnpm dev`），负责进程为终端，只能按「同一负责进程且启动不早于 Wisp」近似匹配，可能混入同终端启动的其他 WebKit 应用 | `responsible` / `responsible-approx`（门禁告警） |
+| Linux | 主进程后代中进程名以 `WebKit` 开头的进程（`WebKitWebProcess`、`WebKitNetworkProcess`） | `descendants` |
 | Windows | 主进程后代中的 `msedgewebview2.exe` | `descendants` |
 
-一个 WebView 进程都没找到时，WebView 的各项指标记为 **null**（不是 0），`notes` 里写明原因；门禁把它判为「WebView 预算未验证」（本机门禁失败、CI 告警），不会当成 0 MiB 放行。
+如果未能匹配到任何 WebView 进程，所有 WebView 指标均记为 **`null`**（而非 `0`），原因写入 `notes`。门禁会据此判定为「WebView 预算未验证」（本机门禁失败、CI 告警），不会误作 `0 MiB` 放行。
 
 ## 性能记录 `wisp.perf/1`
 
-`record.mjs` 写出的记录（默认 `target/perf/<date>-<os>.json`）与 `baselines/<os>.json` 都是这个格式。正式定义见 `perf-record.schema.json`，样例见 `examples/perf-record.example.json`。
+`record.mjs` 输出的记录（默认 `target/perf/<date>-<os>.json`）与 `baselines/<os>.json` 共用此格式。完整 Schema 见 `perf-record.schema.json`，样例见 `examples/perf-record.example.json`。
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `schema` | `"wisp.perf/1"` | 格式版本 |
+| `schema` | `"wisp.perf/1"` | 格式版本号 |
 | `ts` | string | 生成时间（ISO 8601，UTC） |
-| `os` | `macos` / `windows` / `linux` | |
-| `os_version`、`arch`、`machine` | string \| null | 系统版本、CPU 架构、机型（便于解释基线差异） |
-| `version` | string | 应用版本（默认取 `apps/desktop/package.json`） |
-| `build` | `release` / `debug` / null | 空闲测量所用的构建类型 |
-| `idle` | object \| null | 空闲测量，见下 |
-| `latency` | object \| null | 延迟统计，见下 |
-| `smoke` | object \| null | 冒烟摘要，**按构建类型分组**：`{ release?: {…}, debug?: {…} }`，见下 |
-| `gate` | object（可选，仅基线） | 门禁参数：`max_ready_timeouts`（默认 0）、`regression`（退化阈值，默认 0.1）、`floor`（各指标的噪声下限，逐项覆盖默认值，见「门禁规则」）、`session_rss_main`（会话后窗口——记录带 `idle.session`——主进程内存的参考值，MiB：与空闲段同一环境实测、回收前 / 回收后两个窗口的较大者，按 `regression` 与 `floor.rss` 判退化） |
-| `notes` | string[]（可选） | 备注 |
+| `os` | `macos` / `windows` / `linux` | 目标平台 |
+| `os_version`、`arch`、`machine` | string \| null | 系统版本、CPU 架构、机型（用于解释基线差异） |
+| `version` | string | 应用版本（默认读取 `apps/desktop/package.json`） |
+| `build` | `release` / `debug` / null | 空闲测量对应的构建类型 |
+| `idle` | object \| null | 空闲测量数据，见下表 |
+| `latency` | object \| null | 唤出延迟统计，见下表 |
+| `smoke` | object \| null | 冒烟摘要，**按构建类型分组**：`{ release?: {…}, debug?: {…} }`，见下文 |
+| `gate` | object（可选，仅基线） | 门禁覆盖参数：`max_ready_timeouts`（默认 0）、`regression`（退化比例阈值，默认 0.1）、`floor`（各指标噪声下限，逐项覆盖默认值，见「门禁规则」）、`session_rss_main`（会话后窗口即含 `idle.session` 记录的主进程内存参考值，MiB：取同环境实测回收前 / 回收后两窗口较大者，按 `regression` 与 `floor.rss` 判退化） |
+| `notes` | string[]（可选） | 备注信息 |
 
-`idle`：
+**`idle` 字段**
 
 | 字段 | 单位 | 说明 |
 | --- | --- | --- |
-| `duration_s`、`samples` | s、个 | 采样时长与样本数 |
-| `memory_metric` | string | `rss_*` 的口径：macOS `phys_footprint`（`proc_pid_rusage`，与活动监视器的「内存」一致，不含共享的系统框架页；没有系统 python3 时退回 `rss`）、Linux `rss`、Windows `working_set`；旧记录没有这个字段，按 `rss`。门禁只在口径相同时比较内存 |
-| `rss_main`、`rss_main_max` | MiB | 主进程内存的平均值与峰值（口径见 `memory_metric`；macOS phys_footprint、Linux `VmRSS`、Windows `WorkingSet64`） |
-| `rss_webview`、`rss_webview_max` | MiB \| null | WebView 进程内存之和的平均值与峰值（同一口径） |
-| `webview_processes` | 个 \| null | 计入的 WebView 进程数（峰值） |
-| `webview_attribution` | string \| null | WebView 的归属方式，见上表 |
-| `cpu_avg`、`cpu_max` | % | 主进程 CPU（单核百分比）：采样窗口内累计 CPU 时间之差 ÷ 墙钟时间；`cpu_max` 为相邻两次采样之间的最大值 |
-| `cpu_webview_avg`、`cpu_webview_max` | % \| null | WebView 进程合计的 CPU，按相邻两个样本里都存在的进程计算（进程增减不会让总和跳变） |
-| `cpu_total_avg` | % \| null | 主进程 + WebView 合计，空闲 CPU 预算（< 0.1%）按它判定 |
-| `wakeups`、`wakeups_webview` | 次/s \| null | 主进程、WebView 进程合计的唤醒频率；拿不到时为 null，原因写进 `notes` |
-| `wakeups_method` | string \| null | `top-idlew`（macOS 无 sudo）、`powermetrics-idlew`（macOS sudo，只取 `idle_wakeups`，与 IDLEW 同口径——`intr_wakeups` 已包含它，不能相加）、`nr_wakeups`（Linux schedstats）、`voluntary_ctxt_switches`（Linux 近似）、`context-switches`（Windows 近似：线程上下文切换数，按线程求差——窗口里退出的线程不计，否则它此前的累计数会被一起减掉） |
-| `notes` | string[] | 测量过程的说明 |
-| `launch_env` | boolean \| null（可选） | macOS：本次启动的应用日志里 `preflight … launch_env=` 的值——经 LaunchServices / LaunchAgent 启动时 Info.plist 的 `LSEnvironment`（`MallocSpaceEfficient=1`）是否生效（record.mjs 从 `--app-log` 读出；读不到日志、旧版本没有这一项或其他平台为 null）。从终端直接执行时是 false（分配器设置不生效，主进程在 macOS 26 上约多 8 MiB） |
-| `session` | object \| null（可选） | 会话后空闲（`--exercise`）的核对信息，record.mjs 由样本文件的 exercise 时刻（`meta exercise_start_ms` / `exercise_end_ms` / `settle_s`）与应用日志（`--app-log`，measure-*.sh 启动应用时自动给出）得出；时刻都是 exercise 结束后的秒数：`settle_s`、`window_s`（采样窗口 `[起, 止]`）、`traces` / `shown`（exercise 之后日志里的 perf 追踪数与其中面板显示过的次数——exercise 是否真的唤出了面板；读不到日志时为 null）、`recycles_s` / `unloads_s`（面板回收 / 空闲卸载的时刻）、`state`（`hot` 回收前：采样结束前没有回收 / 卸载；`recycled` / `unloaded` 回收后 / 卸载后：采样开始前已发生、采样期间没有；`mixed` 采样期间发生了；`unknown` 读不到日志）、`log`（日志文件名）。以下来自 debug 级别的面板事件（`advanced.log_level = debug`，测量设置会打开；没有 debug 行时为 null / unknown）：`panel`（`hidden` 采样窗口开始前 exercise 唤出的面板都已开始隐藏、窗口里没有再上屏；`visible` 测的是可见的面板；`unknown`）、`views`（上屏过的视图，按顺序）、`hides`（隐藏原因计数，`unlogged` 为 Rust 内部直接隐藏的）、`last_hide_s`（最后一次开始隐藏的时刻）、`clipboard`（应用记录到的剪贴板变化：新条目按类型计数——exercise 的使用画像；复制的内容与历史里已有的一条相同时应用只把它移到最前、不新增，记为 `touched`——历史没有清空，例如 Windows 上用真实用户目录连续测量）；`log_lines`（采样窗口里写出的日志行数）。另外 `idle.notes` 记一句本次运行的更新检查（次数、启动后的时刻、是否落在采样窗口里） |
-| `activity` | object（可选） | 采样窗口里的用户活动（record.mjs 从 debug 日志得出）：macOS 剪贴板轮询各档的时长（`tiers_s`）、复制次数（`copies`）、不能用 exercise 解释的活跃档时长（`user_active_s`）。有人在用时 smoke-gate 把 CPU / 唤醒判定降为告警 |
+| `duration_s`、`samples` | s、个 | 采样总时长与样本数 |
+| `memory_metric` | string | `rss_*` 统计口径：macOS 为 `phys_footprint`（`proc_pid_rusage`，与活动监视器「内存」一致，不含共享系统框架页；缺少系统 `python3` 时退回 `rss`）、Linux 为 `rss`、Windows 为 `working_set`；缺此字段的旧记录按 `rss` 处理。门禁仅在口径一致时比较内存 |
+| `rss_main`、`rss_main_max` | MiB | 主进程内存平均值与峰值（macOS `phys_footprint`、Linux `VmRSS`、Windows `WorkingSet64`） |
+| `rss_webview`、`rss_webview_max` | MiB \| null | WebView 进程内存总和的平均值与峰值（同口径） |
+| `webview_processes` | 个 \| null | 计入统计的 WebView 进程数（峰值） |
+| `webview_attribution` | string \| null | WebView 归属方式，见上节 |
+| `cpu_avg`、`cpu_max` | % | 主进程 CPU（单核百分比）：窗口内累计 CPU 时间差 ÷ 墙钟时间；`cpu_max` 为相邻采样间隔峰值 |
+| `cpu_webview_avg`、`cpu_webview_max` | % \| null | WebView 进程合计 CPU，仅对相邻样本均存活的进程求差，防止进程增减引起跳变 |
+| `cpu_total_avg` | % \| null | 主进程与 WebView 合计 CPU，空闲 CPU 预算（< 0.1%）按此项判定 |
+| `wakeups`、`wakeups_webview` | 次/s \| null | 主进程与 WebView 合计唤醒频率；不可得时为 `null`，原因写入 `notes` |
+| `wakeups_method` | string \| null | 采集方法：`top-idlew`（macOS 无 sudo）、`powermetrics-idlew`（macOS sudo，仅取 `idle_wakeups`，与 IDLEW 同口径——`intr_wakeups` 已包含它不可相加）、`nr_wakeups`（Linux schedstats）、`voluntary_ctxt_switches`（Linux 近似）、`context-switches`（Windows 近似：按线程求上下文切换差值，窗口内退出的线程不计入以避免累计数误减） |
+| `notes` | string[] | 测量过程说明（含本次运行的更新检查次数、启动后时刻及是否落在采样窗口内） |
+| `launch_env` | boolean \| null（可选） | macOS 专用：取自应用日志 `preflight … launch_env=`，反映经 LaunchServices / LaunchAgent 启动时 `Info.plist` 的 `LSEnvironment`（`MallocSpaceEfficient=1`）是否生效（读不到日志、旧版本或其他平台为 `null`）。从终端直接启动时为 `false`（分配器配置未生效，macOS 26 上主进程约多占 8 MiB） |
+| `session` | object \| null（可选） | 会话后空闲（`--exercise`）核对信息，由样本文件时刻（`meta exercise_start_ms` / `exercise_end_ms` / `settle_s`）与应用日志（`--app-log`）联合生成，时刻均为 exercise 结束后的秒数。基础字段：`settle_s`、`window_s`（采样区间 `[起, 止]`）、`traces` / `shown`（exercise 后日志中的 perf 追踪数与面板显示次数，读不到日志为 `null`）、`recycles_s` / `unloads_s`（回收 / 空闲卸载时刻）、`state`（`hot` 采样结束前未回收/卸载、`recycled` / `unloaded` 采样开始前已发生且窗口内无新发生、`mixed` 窗口内发生、`unknown` 读不到日志）、`log`（日志文件名）。debug 级日志补充字段（测量设置默认开启 `advanced.log_level = debug`，无 debug 行时为 `null` / `unknown`）：`panel`（`hidden` 窗口开始前已开始隐藏且期间未上屏、`visible` 测到可见面板、`unknown`）、`views`（按顺序上屏过的视图）、`hides`（隐藏原因计数，`unlogged` 表示 Rust 内部直接隐藏）、`last_hide_s`（最后一次开始隐藏时刻）、`clipboard`（应用记录到的新剪贴板条目按类型计数；若内容与已有历史重复只置顶不新增，记为 `touched`，常见于 Windows 真实目录连测）、`log_lines`（采样窗口内写出的日志行数） |
+| `activity` | object（可选） | 采样窗口内的用户活动（从 debug 日志解析）：macOS 剪贴板轮询各档时长（`tiers_s`）、复制次数（`copies`）及无法用 exercise 解释的活跃档时长（`user_active_s`）。检测到有人操作时，`smoke-gate` 会将 CPU 与唤醒判定降为告警 |
 
-`latency`：`source`（`log` / `smoke`）、`metric`（固定为 `prepare_to_shown_ms`）、`count`（面板显示过的次数）、`p50`、`p95`、`max`、`mean`（ms，冒烟来源没有 `mean`）、`ready_timeouts`、`first_token_p50`、`first_token_p95`（只有日志来源才有）。分位数用最近秩法（排序后取第 ⌈p·n⌉ 个样本，不插值）。日志来源另有：
+**`latency` 字段**
+
+公共字段包括：`source`（`log` / `smoke`）、`metric`（固定为 `prepare_to_shown_ms`）、`count`（面板显示次数）、`p50`、`p95`、`max`、`mean`（单位 ms，冒烟来源无 `mean`）、`ready_timeouts`、`first_token_p50`、`first_token_p95`（仅日志来源）。分位数统一采用最近秩法（排序后取第 ⌈p·n⌉ 个样本，不插值）。日志来源另含以下扩展字段：
 
 | 字段 | 说明 |
 | --- | --- |
-| `overlay_count`、`overlay_p50` / `p95` / `max` | 截图流程的 `overlay_ms`（触发 → 第一块屏的 Overlay 上屏，≤ 150 ms） |
-| `pages.{warm,recycled,cold}` | 按 perf 行 `page=` 分组的 `count`、prepare→shown `p50` / `p95` / `max`、`ready_timeouts`：热页面、回收出来的新页面、空闲卸载之后重建（冷唤出，≤ 150 ms）。**冷唤出不计入主指标**（主指标的 100 ms 预算针对热 / 回收页面）；没有 `page=` 的旧日志全部计入主指标。`pages.cold.window` 是冷唤出的卡片上屏（prepare→window_ms，原生外壳），冷唤出的硬门禁按它判 |
-| `split.{ready_to_window,ready_to_key,ready_to_shown}` | ready 之后的 Rust 侧拆分：`window_ms − ready_ms`（原生窗口上屏）、`key_ms − ready_ms`（面板成为 key，输入 / 剪贴板视图）、`shown_ms − ready_ms`；各有 `count`、`p50`、`p95`、`max` |
-| `first_show` | 每次启动后的第一次面板唤出：`count`（启动次数）、`ready_timeouts`、`not_shown`、`max`（prepare→shown 最长）。每次启动取有 prepare 埋点、trace id **最小**的那条（行是追踪结束时才写的，真正的第一次可能晚于之后的追踪写出）。启动以 `startup stage=tray_ready` 行分界；整个文件一行 stage 都没有时（日志被截取过）才按 trace id 兜底——同一个 id 再次出现才算换了一次启动 |
+| `overlay_count`、`overlay_p50` / `p95` / `max` | 截图流程的 `overlay_ms`（触发到首块屏 Overlay 上屏，预算 ≤ 150 ms） |
+| `pages.{warm,recycled,cold}` | 按 perf 日志 `page=` 分组的 `count`、`prepare→shown` 分位数（`p50` / `p95` / `max`）与 `ready_timeouts`，分别对应热页面、回收后的新页面与空闲卸载后重建的冷唤出（预算 ≤ 150 ms）。**冷唤出不计入主指标**（主指标 100 ms 预算面向热/回收页面）；无 `page=` 字段的旧日志全计入主指标。`pages.cold.window` 为冷唤出原生外壳上屏耗时（`prepare→window_ms`），冷唤出硬门禁以此为准 |
+| `split.{ready_to_window,ready_to_key,ready_to_shown}` | `ready` 之后的 Rust 侧细分耗时：`window_ms − ready_ms`（原生窗口上屏）、`key_ms − ready_ms`（输入 / 剪贴板视图成为 key 窗口）、`shown_ms − ready_ms`，各自包含 `count`、`p50`、`p95`、`max` |
+| `first_show` | 每次启动后的首次面板唤出：`count`（启动次数）、`ready_timeouts`、`not_shown`、`max`（`prepare→shown` 最大值）。每次启动取带 `prepare` 埋点且 `trace id` **最小**的记录（perf 日志在追踪结束时落盘，首次唤出可能晚于后续追踪写出）。启动边界以 `startup stage=tray_ready` 切分；若日志被截断完全没有 stage 行，才回退为按重复 `trace id` 切分 |
 
-`smoke.<build>`（由冒烟报告换算）：`ok`、`cold_start_ms`（= `startup.tray_ready_ms`，从内核创建进程算起）、`panel_prewarm_ms`、`rss_main`（= `rss_kb.end`，MiB）、`rss_main_peak`（`rss_kb` 三个值中的最大值）、`prepare_to_shown_p95`、`trigger_to_shown_p95`、`windows_end`、`memory_metric`（冒烟报告的同名字段）、`os_version`（录制环境的系统版本：本次报告与它的系统大版本不同时 RSS 退化比较只告警）、`rss_webview` / `rss_webview_peak` / `webview_attribution`（run-smoke.mjs `--webview` 采的 WebView 合计，MiB；只记录不比较）。
+**`smoke.<build>` 字段**
 
-**会话后的空闲**：用过面板之后 Wisp 必须回到空闲（WebKit 进程同样要回到零唤醒）。`measure-macos.sh --exercise "<命令>" --settle <秒>` 在预热之后先执行一次命令（`bash -e -c`：任何一条命令失败都算失败；环境变量 `WISP_PID` / `WISP_BIN` / `WISP_LOG` 是被测进程、它的可执行文件与应用日志），静置 `--settle` 秒（默认 30）后再做空闲采样，记录的 `idle.notes` 注明「会话后空闲」、`idle.session` 给出核对信息。命令用 `node scripts/perf/exercise.mjs`：不要用「同一个 `--trigger` 再按一次就关闭」的裸命令——`--trigger` 的第二实例启动时可能让面板失焦先隐藏，下一次触发反而把面板打开，exercise 结束时面板还在屏幕上；exercise.mjs 每一步看日志、必要时再关一次，`smoke-gate --expect-state` 再核对一遍 `session.panel`。exercise.mjs 的使用画像是「灌了几十条剪贴板、打开过输入面板与剪贴板面板」，**没有翻译**（流式渲染与 markdown-lite 的内存不在其中，CLI 没有带文本的触发方式）——读数是这种用法下的值，翻译之后的状态要另测。macOS 的面板在最后一次隐藏 45 s 后回收（`windows::manager::panel_recycle_after`），同一个 exercise 之后的空闲因此有两种状态：**回收前**（刚用过，采样在回收之前结束）与**回收后**（回收出来的新页面，用过之后的常驻状态）；静置之后脚本还要约 3–4 s 读 WebKit 归属与唤醒计数的起始值，采样的实际窗口以 `session.window_s` 为准，「回收前」用 `--window-end` 把终点钉在回收之前。冒烟报告的 `post_session_idle`（窗口全部隐藏 / 关闭后静置 10 s 的主进程 CPU 与唤醒）由 smoke-gate 按空闲预算判定。
+由冒烟报告转换而来：`ok`、`cold_start_ms`（即 `startup.tray_ready_ms`，从内核建进程起算）、`panel_prewarm_ms`、`rss_main`（`rss_kb.end`，单位 MiB）、`rss_main_peak`（`rss_kb` 三值峰值）、`prepare_to_shown_p95`、`trigger_to_shown_p95`、`windows_end`、`memory_metric`（同冒烟报告）、`os_version`（录制系统版本，与当前报告系统大版本不同时 RSS 退化仅告警），以及 `rss_webview` / `rss_webview_peak` / `webview_attribution`（由 `run-smoke.mjs --webview` 采集的 WebView 合计 MiB，仅记录不比对）。
+
+**会话后的空闲测量要点**
+
+面板用过之后，Wisp 主进程与 WebKit 进程都必须回到零唤醒空闲状态。`measure-macos.sh --exercise "<命令>" --settle <秒>` 会在预热后先运行指定命令（以 `bash -e -c` 执行，任意步骤失败即终止；注入 `WISP_PID` / `WISP_BIN` / `WISP_LOG`），静置 `--settle` 秒（默认 30）再开始采样，记录的 `idle.notes` 会标明「会话后空闲」并在 `idle.session` 中写入核对数据。
+
+- **为什么必须用 `exercise.mjs`**：不要用「同一 `--trigger` 连发两次来开关面板」的裸命令——第二次 `--trigger` 拉起临时实例时可能导致面板先失焦隐藏，随后的触发反而把面板再次打开，导致采样时面板仍停在屏幕上。`exercise.mjs` 每步核对 debug 日志并在必要时补关，`smoke-gate --expect-state` 再二次核查 `session.panel`。
+- **使用画像边界**：`exercise.mjs` 模拟的是「写入几十条剪贴板内容 + 唤出输入面板与剪贴板面板」，**不包含翻译流程**（未覆盖流式渲染与 `markdown-lite` 的内存占用，因 CLI 无带文本触发参数）；翻译后的内存表现需另行测量。
+- **回收前与回收后两个窗口**：macOS 面板在末次隐藏 45 s 后自动回收（`windows::manager::panel_recycle_after`），因此同一次 exercise 后的空闲分为**回收前**（采样在回收前结束）与**回收后**（回收为新页面后的长期常驻状态）。静置后脚本还需约 3–4 s 获取 WebKit 归属与唤醒基数，实际窗口以 `session.window_s` 为准，测量「回收前」时须用 `--window-end` 将终点锁在回收时刻之前。冒烟报告自带的 `post_session_idle`（全部窗口隐藏/关闭后静置 10 s 的主进程 CPU 与唤醒）同样由 `smoke-gate` 按空闲预算把关。
 
 ## 基线
 
-`baselines/<os>.json` 与普通记录格式相同。CI 的「选基线」步骤在 macOS 上先找 `baselines/macos-<系统大版本>.json`（`sw_vers` 的大版本），没有时用 `baselines/<平台>.json`；文件不存在时门禁只检查不依赖基线的项（CI 的 macOS 冒烟会告警「RSS 退化门禁没有生效」）。目前只有 macOS 有基线：
+`baselines/<os>.json` 与普通性能记录格式相同。CI 的「选基线」步骤在 macOS 上优先查找 `baselines/macos-<系统大版本>.json`（按 `sw_vers` 主版本号），找不到再退回 `baselines/<平台>.json`；若基线文件不存在，门禁仅检查不依赖基线的预算项（CI macOS 冒烟会告警「RSS 退化门禁没有生效」）。目前仅 macOS 维护了基线：
 
 | 文件 | 环境 | 内容 |
 | --- | --- | --- |
-| `macos.json` | 本机 macOS 26.4（Apple Silicon） | 空闲段是 600 s「从未显示」（fake-llm release .app 经 LaunchServices 启动、`launch_env=true`、屏幕解锁、无人操作）；冒烟段 `smoke.release` / `smoke.debug`；延迟段含冷唤出；`gate.session_rss_main = 15.4` |
-| `macos-15.json` | GitHub macos-15 runner（macOS 15 / `VirtualMac2,1`，Apple 虚拟机：WebKit 没有 GPU 进程、软件合成） | 冒烟段 `smoke.release` 取自 runner 上的 release 冒烟；空闲段是会话后 ② 回收后窗口（runner 上没有「从未显示」的窗口），**带 `idle.session`（`state = recycled`）**——smoke-gate 据此知道它不是从未显示，从未显示的记录对它只比较主进程内存；`gate.session_rss_main = 13.3`（两个会话后窗口主进程的较大者）；延迟段置空（虚拟机的唤出延迟不代表真机）；`gate.max_ready_timeouts = 2`（虚拟机上 100 次连续触发里偶尔有一次撞上 40 ms 的 ready 兜底） |
+| `macos.json` | 本机 macOS 26.4（Apple Silicon） | 空闲段为 600 s「从未显示」（fake-llm release `.app` 经 LaunchServices 启动、`launch_env=true`、屏幕解锁、无人操作）；冒烟段含 `smoke.release` / `smoke.debug`；延迟段含冷唤出；`gate.session_rss_main = 15.4` |
+| `macos-15.json` | GitHub `macos-15` runner（macOS 15 / `VirtualMac2,1`，Apple 虚拟机：WebKit 无 GPU 进程、软件合成） | `smoke.release` 来自 runner release 冒烟；空闲段采用会话后 ② 回收后窗口（runner 无「从未显示」采样）并**保留 `idle.session`（`state = recycled`）**——`smoke-gate` 据此识别口径，拿「从未显示」记录与其对比时只判主进程内存；`gate.session_rss_main = 13.3`（两会话后窗口主进程较大者）；延迟段置空（虚拟机延迟不代表真机）；`gate.max_ready_timeouts = 2`（虚拟机 100 次连发偶发撞上 40 ms ready 兜底） |
 
-两份基线各自的测量条件写在文件的 `notes` 里。冒烟口径随构建类型差别很大（debug 构建没有优化，RSS 与耗时都比 release 大得多），所以冒烟摘要按构建类型分开保存，门禁只和**同构建类型**的那一段比较：
+两份基线的具体测量条件均写在各自 `notes` 字段中。由于 debug 构建未经优化，其 RSS 与耗时远高于 release，因此冒烟摘要按构建类型分开存放，门禁严格只与**同构建类型**比对：
 
-- `smoke.release`：**CI 的 macOS 冒烟是 release 构建**，冒烟 RSS 的硬门禁和它比较，必须来自 release 冒烟；
-- `smoke.debug`：本机 debug 构建的冒烟和它比较。
+- `smoke.release`：CI 的 macOS 冒烟为 release 构建，冒烟 RSS 硬门禁与它比对，必须来自 release 冒烟；
+- `smoke.debug`：本机 debug 冒烟与它比对。
 
-录制本机基线：
+**录制本机基线**
 
 ```bash
 # 两种冒烟各跑一次（release 先构建：pnpm tauri build --no-bundle --features fake-llm --config src-tauri/tauri.no-updater.conf.json）
@@ -157,109 +167,119 @@ bash scripts/perf/measure-macos.sh --app target/release/bundle/macos/Wisp.app --
 pnpm exec prettier --write scripts/perf/baselines/
 ```
 
-`record.mjs` 只接受 `ok: true` 的冒烟报告，同一构建类型只能给一份。已有基线只缺冒烟段（或冒烟口径变了）时用 `record.mjs --update <基线> --smoke …` 只替换对应构建类型的冒烟段。基线存在但没有冒烟段（`smoke: null`）或缺少同构建类型的冒烟段时，本机门禁与 CI 的 macOS 冒烟**失败**。基线冒烟段的 `os_version` 与本次报告的系统大版本不同（本机 macOS 26 录的基线、CI 的 macos-15 runner）时，RSS 退化比较只告警（跨系统版本的 phys_footprint 不可比），宽松绝对上限照常硬判——所以 runner 需要自己的基线。
+`record.mjs` 只接收 `ok: true` 的冒烟报告，且同一构建类型只能提供一份。若已有基线仅缺冒烟段或口径变更，用 `record.mjs --update <基线> --smoke …` 仅替换对应构建类型的冒烟段。当基线存在但缺少 `smoke` 段或缺少同构建类型冒烟段时，本机门禁与 CI macOS 冒烟均直接**失败**。若基线冒烟段的 `os_version` 与当前报告系统大版本不一致（例如用 macOS 26 基线去比 `macos-15` runner），RSS 退化比较降为告警（跨大版本 `phys_footprint` 不可直接横向比对），宽松绝对上限照常硬判——这也是 runner 需要独立基线的原因。
 
-录制 / 更新 runner 基线（runner 换镜像，例如 macos-16 时重做一遍）：
+**录制或更新 runner 基线**（runner 镜像升级如换到 `macos-16` 时重做）：
 
-1. 手动运行 CI（勾选 macOS 与冒烟），从运行的产物 `smoke-macos` 下载 `smoke-report.json`、`perf-post-hot.json`、`perf-post-recycled.json`（会话后记录的应用日志里应有 `launch_env=true`）；
-2. 以下载的冒烟报告为冒烟段、按 runner 的系统大版本另存一份：
+1. 手动触发 CI（勾选 macOS 与冒烟），从产物 `smoke-macos` 下载 `smoke-report.json`、`perf-post-hot.json`、`perf-post-recycled.json`（确认会话后应用日志中含 `launch_env=true`）；
+2. 以上述冒烟报告为冒烟段，按 runner 系统大版本另存基线：
    `node scripts/perf/record.mjs --update scripts/perf/baselines/macos.json --smoke <smoke-report.json> --out scripts/perf/baselines/macos-<大版本>.json`
-   （`--update` 只替换同构建类型——release——的冒烟段；`os_version` 随报告写入）；
-3. 用 `perf-post-recycled.json` 的 `idle` 段换掉空闲段，**连同它的 `idle.session` 一起保留**，并改写顶层的 `os_version` / `machine`；`gate.session_rss_main` 取两份会话后记录主进程的较大者；延迟段置空；在 `notes` 里写明来源与条件；
-4. 提交新基线后再手动运行 2 次，确认 runner 上的冒烟 RSS 与会话后主进程的波动在 10 % 以内（否则在基线的 `gate.regression` / `gate.floor` 里放宽并注明）。
+   （`--update` 只替换 release 冒烟段，并随报告更新 `os_version`）；
+3. 用 `perf-post-recycled.json` 的 `idle` 段替换空闲段并**保留 `idle.session`**，同步改写顶层 `os_version` / `machine`；将 `gate.session_rss_main` 设为两份会话后记录主进程内存的较大者；延迟段置空；在 `notes` 中写明来源与条件；
+4. 提交新基线后手动再跑 2 次 CI，确认 runner 上冒烟 RSS 与会话后主进程内存波动在 10 % 以内（超出则在 `gate.regression` / `gate.floor` 中放宽并注明）。
 
-要恢复从未显示的记录对 runner 基线的 WebView / CPU / 唤醒比较，在 runner 上录一段从未显示的空闲换掉空闲段并去掉 `idle.session`。
+如需恢复「从未显示」记录对 runner 基线的 WebView / CPU / 唤醒比对，可在 runner 上另录一段从未显示的空闲数据替换 `idle` 段并移除 `idle.session`。
 
 ## 冒烟报告（`app::smoke` 的格式，`schema: 1`）
 
-`WISP_SMOKE=1` 时应用执行冒烟流程（启动 → 首次翻译 → 100 次连续触发 → 开关设置窗口与 Overlay → 会话后空闲），把报告写到环境变量 `WISP_SMOKE_REPORT` 指定的路径（`run-smoke.mjs` 总会设置它，为绝对路径）；未设置时写到可执行文件所在 `target/` 目录下的 `smoke-report.json`。冒烟日志复制到报告旁边的同名 `.log`。报告写成功就以 0 退出（流程失败时 `ok: false`，原因在 `failures`），写不出报告才以非 0 退出。字段以 `apps/desktop/src-tauri/src/app/smoke.rs` 为准，正式定义见 `smoke-report.schema.json`（未列出的新字段允许存在），样例见 `examples/smoke-report.example.json`。
+设置 `WISP_SMOKE=1` 时，应用自动执行冒烟流程（启动 → 首次翻译 → 100 次连续触发 → 开关设置窗口与 Overlay → 会话后空闲），并将 JSON 报告写入 `WISP_SMOKE_REPORT` 指定路径（`run-smoke.mjs` 总会传入绝对路径；未设置时写到可执行文件所在 `target/` 下的 `smoke-report.json`），同时把冒烟日志复制到同目录同名 `.log`。只要报告写入成功，进程退出码即为 `0`（流程不通过体现在 `ok: false` 与 `failures` 中）；仅当写不出报告时以非 0 退出。
+
+权威结构见 `apps/desktop/src-tauri/src/app/smoke.rs`，正式 Schema 见 `smoke-report.schema.json`（允许新增未列出字段），样例见 `examples/smoke-report.example.json`。
 
 | 字段 | 说明 |
 | --- | --- |
 | `schema` | 数字 `1` |
-| `ok`、`failures` | 整个流程是否通过；失败原因（英文） |
-| `ts` | 写报告的时间（Unix 毫秒） |
+| `ok`、`failures` | 流程是否通过；失败原因列表（英文） |
+| `ts` | 写报告时间戳（Unix 毫秒） |
 | `os`、`os_version`、`arch`、`version` | 平台、系统版本、CPU 架构、应用版本 |
 | `debug_build` | 是否为 debug 构建（门禁据此区分 release / debug 口径） |
-| `fake_llm` | 是否设置了 `WISP_FAKE_LLM=1` |
+| `fake_llm` | 是否开启 `WISP_FAKE_LLM=1` |
 | `duration_ms`、`log_file` | 冒烟总耗时；冒烟日志路径 |
-| `startup.tray_ready_ms` | 冷启动到托盘就绪（ms，从内核创建进程算起，含 exec / dyld / 首次运行的 Gatekeeper 扫描）；`startup.pre_main_ms` 为其中到 `run()` 第一条语句的部分（取不到内核时刻时为 null，计时退回从 `run()` 起算）；`startup.stages` 为按时间排序的 `[{ name, ms }]` |
-| `panel_prewarm_ms` | Panel 预热完成（ms，自进程启动；失败为 null） |
-| `first_translate` | 首次 `TranslateText`：`shown_ms`、`first_token_ms`（自触发）、`finished`（fake 流结束）、`elapsed_ms`；没有追踪时整体为 null |
-| `triggers` | 连续触发：`count`（100）、`shown`（面板显示的次数）、`ready_timeouts`（40 ms 的 ready 兜底）、`hangs`（3 s 内既没显示也没 ready 超时）、`prepare_to_shown_ms` / `trigger_to_shown_ms` 为 `{ p50, p95, max }`（最近秩法；没有样本时为 null） |
+| `startup.tray_ready_ms` | 冷启动到托盘就绪耗时（ms，从内核创建进程算起，含 exec / dyld / 首次 Gatekeeper 扫描）；`startup.pre_main_ms` 为其中到 `run()` 第一条语句的部分（取不到内核时刻时为 `null`，改从 `run()` 起算）；`startup.stages` 为按时间排序的 `[{ name, ms }]` |
+| `panel_prewarm_ms` | 面板预热完成时刻（ms，自进程启动算起；失败为 `null`） |
+| `first_translate` | 首次 `TranslateText`：`shown_ms`、`first_token_ms`（自触发起算）、`finished`（假流结束）、`elapsed_ms`；无追踪时整体为 `null` |
+| `triggers` | 连续触发统计：`count`（100）、`shown`（面板显示次数）、`ready_timeouts`（触发 40 ms ready 兜底的次数）、`hangs`（3 s 内既未显示也未 ready 超时的次数）、`prepare_to_shown_ms` / `trigger_to_shown_ms` 均为 `{ p50, p95, max }`（最近秩法，无样本为 `null`） |
 | `settings_window` | `opened`、`open_ms`、`closed`、`close_ms` |
-| `windows` | `peak`（全程峰值）、`end`（结束时的窗口数）、`labels_end`（结束时的窗口 label） |
-| `post_session_idle` | 会话后的空闲：窗口全部隐藏 / 关闭后静置 `seconds`（10 s）的主进程 `cpu_pct`（单核百分比）与 `wakeups_per_s`（只有 macOS，其他平台 null） |
-| `memory_metric` | `rss_kb` 的口径：`phys_footprint`（macOS）、`working_set`（Windows）、`rss`（Linux）；旧报告没有这个字段，按 `rss` |
-| `rss_kb` | 主进程内存（KiB，口径见 `memory_metric`；字段名沿用 schema 1）：`after_startup`、`after_triggers`、`end`；取不到时为 null |
-| `webview` | **由 run-smoke.mjs `--webview` 写入**（默认关闭：采样本身会扰动同一次冒烟里被判定的耗时）：冒烟期间每秒采样的 WebView 进程内存合计（KiB，口径同 `memory_metric`）。`hot_kb` 为会话后空闲那 10 s（跳过前 2 s）的中位数，`peak_kb` 为全程峰值，`processes`、`attribution`（macOS `responsible` / `responsible-approx`，Linux `descendants`）、`samples` / `hot_samples`、`series`（逐秒 `[距写报告的秒数, KiB, 进程数]`）、`notes`。Windows 不采样（没有这一段）。**只记录、不判定**：冒烟在 20 s 内连续触发 100 次、开关设置窗口与 Overlay（与面板共用一个 WebContent 进程），会话后几秒里 JS 堆还没回收，读数随 GC 时机在 140–370 MiB 之间摆动，与会话后测量的「回收前 / 回收后」都不是同一口径 |
+| `windows` | `peak`（全程峰值窗口数）、`end`（结束时窗口数）、`labels_end`（结束时窗口 label 列表） |
+| `post_session_idle` | 会话后空闲：全部窗口隐藏 / 关闭后静置 `seconds`（10 s）的主进程 `cpu_pct`（单核百分比）与 `wakeups_per_s`（仅 macOS，其他平台为 `null`） |
+| `memory_metric` | `rss_kb` 口径：`phys_footprint`（macOS）、`working_set`（Windows）、`rss`（Linux）；旧报告缺此字段按 `rss` 处理 |
+| `rss_kb` | 主进程内存（KiB，口径见 `memory_metric`，字段名沿用 schema 1）：`after_startup`、`after_triggers`、`end`；取不到时为 `null` |
+| `webview` | **由 `run-smoke.mjs --webview` 写入**（默认关闭，因采样本身会扰动同次冒烟的延迟判定）：冒烟期间每秒采样的 WebView 进程合计内存（KiB，口径同 `memory_metric`）。含 `hot_kb`（会话后 10 s 空闲跳过前 2 s 的中位数）、`peak_kb`（全程峰值）、`processes`、`attribution`（macOS `responsible` / `responsible-approx`，Linux `descendants`）、`samples` / `hot_samples`、`series`（逐秒 `[距写报告秒数, KiB, 进程数]`）及 `notes`。Windows 不采样（无此段）。**仅记录不门禁**：冒烟在 20 s 内连发 100 次并频繁开关与面板共享 WebContent 进程的设置窗口和 Overlay，会话后几秒内 JS 堆尚未充分回收，读数随 GC 时机在 140–370 MiB 波动，与会话后测量的「回收前 / 回收后」不是同一口径 |
 
 ## 延迟日志格式（latency-report.mjs 的输入）
 
-应用的 `PerfMarks::finish` 每完成一次追踪写一行 info 日志（macOS 为 `~/Library/Logs/wisp/wisp.log`），没有到达的阶段写 `-`，毫秒均从触发起算：
+应用 `PerfMarks::finish` 每次追踪结束写一行 info 日志（macOS 位于 `~/Library/Logs/wisp/wisp.log`），未到达的阶段记为 `-`，所有毫秒数均从触发时刻起算：
 
 ```
 2026-10-10T08:00:00.000Z INFO  wisp_desktop_lib::app::perf: perf trace=3 origin=hotkey session=7 method=ax selection_ms=4 prepare_ms=6 ready_ms=12 shown_ms=27 first_token_ms=310 ready_timeout=false
 ```
 
-也接受 `perf latency {LatencyMarks 的 JSON}` 行。`perf paste …`、`startup stage=…` 等其他行忽略；面板没有显示（`shown_ms=-`）的追踪不计入分位数，但计入 ready 超时次数。
+同时兼容 `perf latency {LatencyMarks 的 JSON}` 行；`perf paste …`、`startup stage=…` 等其他日志自动忽略。面板未显示（`shown_ms=-`）的追踪不计入分位数，但计入 `ready_timeouts`。
 
 ## 门禁规则（smoke-gate.mjs）
 
-**退化** = 超过基线 ×1.1（`gate.regression` 可调）**且**超过「基线 + 噪声下限」。很多空闲指标接近 0（基线 0.01% 的 CPU 多 0.002 个百分点就是 +20%，基线 0 次/s 的唤醒任何变化都是无穷大），只按比例判定会被测量噪声淹没，所以另加下限：
+**退化判定公式**：超过 `基线 × 1.1`（可通过 `gate.regression` 调整）**且**超过 `基线 + 噪声下限`。许多空闲指标本身接近 0（如基线 0.01% CPU 多出 0.002 个百分点就是 +20%，基线 0 次/s 唤醒任何非零值都是无穷大），仅按比例会被测量噪声淹没，因此引入噪声下限：
 
-| 指标 | 噪声下限（`gate.floor` 的键） | 依据 |
+| 指标 | 噪声下限（`gate.floor` 键名） | 取值依据 |
 | --- | --- | --- |
-| RSS（主进程 / WebView / 冒烟） | 0.5 MiB（`rss`） | 分配器的页对齐与缓存抖动 |
-| 空闲 CPU（主进程 / WebView） | 0.01 个百分点（`cpu`） | 600 s 内 60 ms 的 CPU 时间；ps 的计时单位是 10 ms |
+| RSS（主进程 / WebView / 冒烟） | 0.5 MiB（`rss`） | 分配器页对齐与缓存抖动 |
+| 空闲 CPU（主进程 / WebView） | 0.01 个百分点（`cpu`） | 600 s 内 60 ms CPU 时间；`ps` 计时粒度 10 ms |
 | 空闲唤醒（主进程 / WebView） | 0.2 次/s（`wakeups`） | 10 分钟内 120 次偶发唤醒 |
-| prepare→shown p95 | 2 ms（`latency`） | 计时与调度抖动 |
+| `prepare→shown` p95 | 2 ms（`latency`） | 计时与调度抖动 |
 | 冷启动 | 20 ms（`cold_start`） | 进程创建与磁盘缓存抖动 |
 
-下限按测量分辨率取值，并按同机重复测量的实际抖动确认；需要时在基线的 `gate.floor` 里逐项覆盖（例如 `"gate": { "floor": { "cpu": 0.005 } }`）。
+以上下限基于测量分辨率确定，并经同机重复实测校验；必要时可在基线 `gate.floor` 中逐项覆盖（例如 `"gate": { "floor": { "cpu": 0.005 } }`）。
 
-**预算**（不依赖基线）：主进程 RSS ≤ 40 / 40 / 50 MiB（macOS / Windows / Linux），WebView ≤ 55 / 80 / 60 MiB（macOS 判「回收后」——用过之后的常驻状态；「回收前」的 45 s 按 100 MiB 防退化上限判；长时间空闲可由空闲卸载面板 WebView 降到接近 0，默认关闭），空闲 CPU（主进程 + WebView）< 0.1%，**空闲主进程唤醒 ≤ 5 / 0.2 / 0.2 次/s**（macOS 唯一的周期唤醒是 4 Hz 的剪贴板 changeCount 轮询，另留 1 次/s 给系统事件；Windows / X11 上 Wisp 自己没有周期唤醒源，留 0.2 次/s 容忍偶发唤醒——新增任何 ≥ 0.2 Hz 的定时器都会超出；Windows 上启动后 1–5 分钟 WebView2 转来的零星唤醒计入其中），冷启动 ≤ 800 ms，prepare→shown p95 ≤ 100 ms（不含冷唤出），冷唤出（`page=cold`）p95 ≤ 150 ms，ready→窗口上屏 / 成为 key 的 p95 ≤ 100 ms，启动后第一次唤出 prepare→shown ≤ 100 ms 且不允许 ready 超时，Overlay 上屏 p95 ≤ 150 ms；冒烟结束时主进程 RSS 另有一条宽松上限（release 80 / 80 / 100 MiB，debug 256 / 256 / 320 MiB）。
+**绝对预算（不依赖基线）**
 
-| 检查 | 本机门禁（默认） | `--ci`（GitHub runner） |
+- **主进程空闲 RSS**：≤ 40 / 40 / 50 MiB（macOS / Windows / Linux）；冒烟结束时另设宽松上限：release ≤ 80 / 80 / 100 MiB，debug ≤ 256 / 256 / 320 MiB。
+- **WebView 空闲内存**：≤ 55 / 80 / 60 MiB（macOS 判定「回收后」即用过后的常驻状态；「回收前」的 45 s 按 100 MiB 防退化上限判定；开启「空闲时卸载面板」可进一步降到接近 0，默认关闭）。
+- **空闲 CPU（主进程 + WebView 合计）**：< 0.1%。
+- **主进程空闲唤醒**：≤ 5 / 0.2 / 0.2 次/s（macOS 唯一周期源为 4 Hz 剪贴板 `changeCount` 轮询，额外留 1 次/s 给系统事件；Windows / X11 无自建周期唤醒源，留 0.2 次/s 容忍偶发事件——任何新增 ≥ 0.2 Hz 定时器都会触发超限；Windows 启动后 1–5 分钟内由 WebView2 转来的零星唤醒计入此项）。
+- **启动与唤出延迟**：冷启动 ≤ 800 ms；`prepare→shown` p95 ≤ 100 ms（不含冷唤出）；冷唤出（`page=cold`）p95 ≤ 150 ms；`ready→窗口上屏 / 成为 key` p95 ≤ 100 ms；启动后首次唤出 `prepare→shown` ≤ 100 ms 且不允许 `ready` 超时；Overlay 上屏 p95 ≤ 150 ms。
+
+**门禁处理矩阵**
+
+| 检查项 | 本机门禁（默认） | `--ci`（GitHub runner） |
 | --- | --- | --- |
-| 报告格式、`ok`、`failures` 为空、fake LLM、启动与预热、首次翻译完成、100 次触发全部显示、0 卡死、ready 超时 ≤ 上限、设置窗口打开并关闭后没有残留窗口 | 失败 | 失败 |
-| 启动后第一次唤出撞上 ready 超时（冒烟的首次翻译 / 连续触发第 1 次；性能记录的 `first_show`），不受 `gate.max_ready_timeouts` 放宽 | 失败 | 失败 |
-| 性能记录的 `first_show` 里有没显示的（真实日志里可能是 NotReady 等正当原因） | 告警 | 告警 |
-| 冒烟主进程 RSS 超宽松上限 | release 失败，debug 告警 | 同左 |
-| 冒烟 RSS 退化（与同构建类型的基线比较；基线缺少该构建类型的冒烟段） | 失败 | macOS 失败，其他告警；基线冒烟段的系统大版本不同时两种模式都只告警 |
-| 冒烟冷启动退化 | 告警 | 告警（runner 的时间抖动大） |
-| prepare→shown p95 超预算 / 退化 | release 构建失败，debug 告警 | 告警 |
+| 报告格式、`ok`、`failures` 为空、fake LLM、启动与预热、首次翻译完成、100 次触发全显示、0 卡死、ready 超时 ≤ 上限、设置窗口开关后无残留窗口 | 失败 | 失败 |
+| 启动后首次唤出触发 ready 超时（冒烟的首次翻译 / 连续触发第 1 次；性能记录的 `first_show`），不受 `gate.max_ready_timeouts` 放宽 | 失败 | 失败 |
+| 性能记录 `first_show` 中存在未显示记录（真实日志中可能由 `NotReady` 等正当原因引起） | 告警 | 告警 |
+| 冒烟主进程 RSS 超出宽松上限 | release 失败，debug 告警 | 同左 |
+| 冒烟 RSS 退化（对比同构建类型基线；或基线缺少该构建类型冒烟段） | 失败 | macOS 失败，其他告警；基线冒烟段系统大版本不同时两种模式均降为告警 |
+| 冒烟冷启动退化 | 告警 | 告警（runner 时间抖动较大） |
+| `prepare→shown` p95 超预算 / 退化 | release 构建失败，debug 告警 | 告警 |
 | 冷启动超预算 | release 构建失败，debug 告警 | 告警 |
-| 空闲 RSS / CPU（主进程 + WebView 合计）/ 主进程唤醒超预算，或 RSS / CPU / 唤醒 / 延迟 p95 退化（性能记录） | 失败 | 告警；macOS release 记录且 WebView 精确归属（`responsible`，即经 LaunchServices 启动）时主进程内存的预算与退化比较失败 |
-| 会话后窗口（记录带 `idle.session`）与基线比较：不比较 WebView / CPU / 唤醒（口径不同：基线的空闲段是「从未显示」，或是另一种状态的会话后窗口）；主进程按基线的 `gate.session_rss_main` 判退化（基线没有这一项时告警），基线（顶层 `os_version`）与记录的系统大版本不同时只告警 | 失败 | 同左（经 LaunchServices 启动的 macOS release 记录；其他告警） |
-| 从未显示的记录（没有 `idle.session`）与基线比较，而基线的空闲段本身是会话后窗口（带 `idle.session`，例如 runner 基线）：只比较主进程内存（同一环境里从未显示的主进程不高于用过之后的，是偏宽的上限），WebView / CPU / 唤醒口径不同、不比较，摘要里有一条说明 | 主进程退化失败 | 同左（经 LaunchServices 启动的 macOS release 记录；其他告警） |
-| 经 LaunchServices 启动的 macOS release 记录（`responsible`）启动环境没有生效（`idle.launch_env = false`：打出来的 .app 的 Info.plist 丢了 `LSEnvironment` 的 `MallocSpaceEfficient=1`，主进程会从约 13 MiB 回到约 21 MiB）；记录里没有 `launch_env` | 失败；没有这一项时 `--require-webview` 才失败、否则告警 | 同左 |
-| 空闲 WebView 内存超预算（macOS 55 MiB 判回收后；回收前窗口按 100 MiB 防退化上限） | 失败 | 告警；`--webview-gate hard` 时失败（CI 的两个会话后窗口都传 hard） |
-| 采样窗口里有人在用（`idle.activity`：复制，或 exercise 解释不了的剪贴板轮询活跃档） | 空闲 CPU / 唤醒的预算与退化比较改为告警 | 同左 |
-| `--require-webview`（`--webview-gate hard` 隐含）：WebView 没测到、归属不可靠（macOS 不是 `responsible`）、进程数低于下限（macOS 3 / Linux 2 / Windows 3）、macOS 不是 release | 失败 | 失败 |
-| `--expect-state <hot\|recycled\|unloaded>`：记录没有会话信息、读不到应用日志、exercise 没有唤出面板、采样窗口里面板还在屏幕上或无法核对（`session.panel` 不是 `hidden`：没有 debug 日志也算）、采样窗口的实际状态不是预期的那一种 | 失败 | 失败 |
-| `--expect-views <视图,…>`：exercise 之后某个视图一次都没上屏（`session.views`；不规定次数——面板被重新打开时 exercise.mjs 会多关一次），或记录里没有视图信息 | 失败 | 失败 |
-| 性能记录的延迟：冷唤出 p95、ready→窗口上屏 / 成为 key p95、第一次唤出耗时、Overlay 上屏 p95 超预算 | 失败 | 告警 |
-| 虚拟机的记录：Apple 虚拟机（`machine` 以 `VirtualMac` 开头，即 macos-15 runner）与 Hyper-V 虚拟机（Windows / Linux 且 `machine` = `Virtual Machine`，即 GitHub 的 Windows / Linux runner）的 ready 超时次数、启动后第一次唤出的 ready 超时与延迟预算——共享 vCPU、没有 GPU、软件合成，唤出延迟不代表真机，以真机测量为准。内存、CPU、唤醒与测量有效性照常判定；Apple 虚拟机的 WebView 进程下限是 2（没有 GPU 进程） | 告警 | 告警 |
-| 冒烟的 WebView 合计（run-smoke.mjs 采样） | 只记录 | 只记录 |
-| WebView 进程没有测到（指标为 null；没加 `--require-webview` 时） | 失败 | 告警 |
-| WebView 归属是近似的（`responsible-approx`） | 告警 | 告警 |
+| 空闲 RSS / CPU（主进程 + WebView 合计）/ 主进程唤醒超预算，或 RSS / CPU / 唤醒 / 延迟 p95 退化（性能记录） | 失败 | 告警；macOS release 且 WebView 精确归属（`responsible`，即经 LaunchServices 启动）时，主进程内存预算与退化比较失败 |
+| 会话后窗口（含 `idle.session`）比对基线：跳过 WebView / CPU / 唤醒（口径不同：基线空闲段为「从未显示」或另一种会话状态）；主进程按 `gate.session_rss_main` 判退化（基线缺该项时告警），顶层 `os_version` 大版本不同时仅告警 | 失败 | 同左（经 LaunchServices 启动的 macOS release 记录；其他告警） |
+| 从未显示记录（无 `idle.session`）比对会话后空闲基线（含 `idle.session`，如 runner 基线）：仅比对主进程内存（同环境从未显示不高于用过后，属偏宽上限），跳过 WebView / CPU / 唤醒并在摘要注明 | 主进程退化失败 | 同左（经 LaunchServices 启动的 macOS release 记录；其他告警） |
+| 经 LaunchServices 启动的 macOS release 记录（`responsible`）启动环境未生效（`idle.launch_env = false`：`.app` 的 `Info.plist` 丢失 `LSEnvironment` 的 `MallocSpaceEfficient=1`，主进程会从约 13 MiB 涨回约 21 MiB）；记录缺 `launch_env` | 失败；缺少该项时仅 `--require-webview` 下失败，否则告警 | 同左 |
+| 空闲 WebView 内存超预算（macOS 回收后 55 MiB；回收前按 100 MiB 防退化上限） | 失败 | 告警；传入 `--webview-gate hard` 时失败（CI 两段会话后窗口均传 hard） |
+| 采样窗口内存在用户操作（`idle.activity` 检出复制或 exercise 无法解释的剪贴板轮询活跃档） | 空闲 CPU / 唤醒的预算与退化判定降为告警 | 同左 |
+| `--require-webview`（`--webview-gate hard` 隐含）：未测到 WebView、归属不可靠（macOS 非 `responsible`）、进程数低于下限（macOS 3 / Linux 2 / Windows 3）、macOS 非 release | 失败 | 失败 |
+| `--expect-state <hot\|recycled\|unloaded>`：无会话信息、读不到应用日志、exercise 未唤出面板、采样期间面板仍在屏或无法核对（`session.panel` 非 `hidden`，缺 debug 日志同算）、实际状态不符预期 | 失败 | 失败 |
+| `--expect-views <视图,…>`：exercise 后指定视图未上屏（`session.views`；不限次数，面板重开时 `exercise.mjs` 会补关），或记录无视图信息 | 失败 | 失败 |
+| 性能记录附加延迟项：冷唤出 p95、`ready→窗口上屏 / 成为 key` p95、首次唤出耗时、Overlay 上屏 p95 超预算 | 失败 | 告警 |
+| 虚拟机记录：Apple 虚拟机（`machine` 以 `VirtualMac` 开头，即 `macos-15` runner）与 Hyper-V 虚拟机（Windows / Linux 且 `machine` = `Virtual Machine`，即 GitHub Windows / Linux runner）的 ready 超时次数、首次唤出 ready 超时与延迟预算（共享 vCPU、无 GPU、软件合成，延迟不代表真机，须以真机为准）。内存、CPU、唤醒与测量有效性照常判定；Apple 虚拟机 WebView 进程下限放宽为 2（无 GPU 进程） | 告警 | 告警 |
+| 冒烟 WebView 合计（`run-smoke.mjs` 采样） | 只记录 | 只记录 |
+| 未测到 WebView 进程（指标为 `null` 且未传 `--require-webview`） | 失败 | 告警 |
+| WebView 归属为近似匹配（`responsible-approx`） | 告警 | 告警 |
 
-唤醒测量方法不同时跳过唤醒比较；主进程与 WebView 的 CPU、唤醒分别与基线比较。
+若对比双方的唤醒测量方法不同，则跳过唤醒比对；主进程与 WebView 的 CPU 及唤醒各自独立与基线比较。
 
 ## 面板回收对照
 
-macOS 上用过的面板在最后一次隐藏 45 s 后回收（换成干净的页面）；Windows / Linux 默认不回收（`windows::manager::panel_recycle_after`）。手动运行 CI 时勾选 `panel_recycle`（默认关闭，需要同时保留 `linux_windows`），作业 `panel-recycle`，Linux（ubuntu-22.04）与 Windows（windows-latest）各跑一次 `scripts/ci/panel-recycle-linux.sh` / `panel-recycle-windows.ps1`，为这项取舍提供数据：
+目前 macOS 面板在末次隐藏 45 s 后回收并替换为干净页面，而 Windows / Linux 默认不回收（见 `windows::manager::panel_recycle_after`）。手动运行 CI 时勾选 `panel_recycle`（默认关闭，需同时保留 `linux_windows`）会触发 `panel-recycle` 作业，在 Linux（`ubuntu-22.04`）与 Windows（`windows-latest`）分别运行 `scripts/ci/panel-recycle-linux.sh` / `panel-recycle-windows.ps1`，为跨平台回收策略提供实测依据：
 
-- release + fake-llm 构建，测量设置（更新检查关闭、日志级别 debug）；先热身启动一次（20 s，不采样：二进制、共享库、WebView2 用户数据目录与磁盘缓存先热起来，三段的起点一致），再依次测「从未显示」「用过之后（当前默认，不回收）」「用过并回收（`WISP_PANEL_RECYCLE_SECS=45`）」三段 120 s 空闲（显式预热：Linux 60 s、Windows 40 s）；
-- 每段都过 `smoke-gate --require-webview`，后两段再加 `--expect-state` / `--expect-views`；**一段无效不中断**，三段都测完、各段判定写进运行摘要后才以非零退出；对照表（`compare-records.mjs`）写进摘要，记录与应用日志作为产物上传（Linux 约 25 分钟、Windows 约 50 分钟）；
-- Linux 在 `dbus-run-session` + Xvfb 里跑，`scripts/ci/sni-watcher.py` 在会话总线上提供最小的 StatusNotifierWatcher——否则 Wisp 走「托盘不可用 → 打开设置窗口」的退化路径，设置窗口的 WebView 会混进测量（日志里出现这条退化时那一段判为无效）；exercise 用 xclip 灌剪贴板；
-- Windows 用 runner 的真实用户目录（见下「Windows 的数据目录」），测量设置写进 `%APPDATA%\wisp\settings.json`；exercise 用 powershell.exe（STA）灌剪贴板；两端的灌入都是 `--seed-optional`（失败只告警，记录的 `session.clipboard` 写明实际条数）；
-- runner 是共享 vCPU、没有 GPU 的虚拟机：内存与唤醒能说明「用过之后有没有回到从未显示的水平」，绝对值不能当真机基线。
+- 使用 release + `fake-llm` 构建与测量设置（关闭更新检查、日志级别 `debug`）；先做一次 20 s 不采样热身启动（预热二进制、共享库、WebView2 用户数据目录与磁盘缓存，确保三段起点一致），随后依次采集「从未显示」「用过之后（当前默认，不回收）」「用过并回收（`WISP_PANEL_RECYCLE_SECS=45`）」三段各 120 s 空闲（显式预热：Linux 60 s、Windows 40 s）；
+- 每段均执行 `smoke-gate --require-webview`，后两段追加 `--expect-state` 与 `--expect-views`；**单段无效不中断流程**，待三段全测完、结果与 `compare-records.mjs` 对照表写入摘要后再按需以非零退出，记录与应用日志随产物上传（Linux 约 25 分钟，Windows 约 50 分钟）；
+- Linux 运行在 `dbus-run-session` + Xvfb 中，由 `scripts/ci/sni-watcher.py` 在会话总线提供最小 `StatusNotifierWatcher`——否则 Wisp 会走「托盘不可用 → 打开设置窗口」的退化路径，将设置窗口 WebView 混入采样（日志出现该退化即判该段无效）；exercise 经 `xclip` 写入剪贴板；
+- Windows 使用 runner 真实用户目录（见下文[Windows 的数据目录](#windows-的数据目录)），测量设置写入 `%APPDATA%\wisp\settings.json`，exercise 经 `powershell.exe`（STA）写入剪贴板；两端的剪贴板灌入均带 `--seed-optional`（失败只告警，实际写入条数记入 `session.clipboard`）；
+- runner 属于共享 vCPU、无 GPU 虚拟机，其数据仅用于判断「用过之后是否回到从未显示的水平」，绝对值不作真机基线。
 
-判定方法：「用过之后」的 WebView CPU / 唤醒（`cpu_webview_avg`、`wakeups_webview`）回到与「从未显示」相同的水平（≈ 0）、WebView 内存没有比从未显示时多出一截，就不需要回收；否则在对应平台打开 `panel_recycle_after`（「用过并回收」那一段就是打开之后的样子），并复测回收后的首次唤出。
+**决策口径**：若「用过之后」的 WebView CPU / 唤醒（`cpu_webview_avg`、`wakeups_webview`）回落到与「从未显示」相同水平（≈ 0）且 WebView 内存未明显高出一截，则保持不回收；否则在对应平台开启 `panel_recycle_after`（「用过并回收」即开启后的预期状态），并复测回收后的首次唤出延迟。
 
-真机上的测量命令（与作业相同的三段，可按需加长 `--idle`；在仓库根目录运行）：
+真机复测命令（与 CI 同为三段，可按需调长 `--idle`，均在仓库根目录执行）：
 
 ```bash
 # Linux（X11 桌面会话里；release 构建：pnpm tauri build --no-bundle --features fake-llm --config src-tauri/tauri.no-updater.conf.json；灌剪贴板要 xclip）
@@ -270,7 +290,7 @@ WISP_PANEL_RECYCLE_SECS=45 bash scripts/perf/measure-linux.sh --app target/relea
 node scripts/perf/compare-records.mjs 从未显示=target/panel-recycle-never.json 用过之后=target/panel-recycle-used.json 用过并回收=target/panel-recycle-recycled.json
 ```
 
-隔离 HOME（默认）时 XDG_CONFIG / DATA / CACHE / STATE 一并指到临时目录、并写入测量设置，X11 授权沿用真实的 `~/.Xauthority`（`XAUTHORITY` 未设置时）；GTK / fontconfig / Mesa 的用户缓存是冷的，所以预热默认 60 s（`--warmup` 可改），让首次构建缓存的 CPU 与内存在采样之前结束。`--exercise` 与应用用同一套环境。
+Linux 默认隔离 HOME，同时把 `XDG_CONFIG` / `DATA` / `CACHE` / `STATE` 重定向到临时目录并写入测量设置；`XAUTHORITY` 未设时沿用真实 `~/.Xauthority`。因隔离环境下 GTK / fontconfig / Mesa 用户缓存为冷状态，默认预热 60 s（可用 `--warmup` 调整）以确保缓存构建开销在采样开始前结束。`--exercise` 与应用共用同一套环境。
 
 ```powershell
 # Windows（PowerShell 7；会读写当前用户真实的配置与数据，见下）。exercise.mjs 读 debug 级别的面板事件：先写入测量设置
@@ -284,4 +304,6 @@ $env:WISP_PANEL_RECYCLE_SECS = '45'; ./scripts/perf/measure-windows.ps1 -App tar
 
 ### Windows 的数据目录
 
-Windows 上**没有隔离的数据目录**：Wisp 用 `dirs::config_dir()` / `dirs::data_local_dir()`（dirs-sys 在 Windows 上调 `SHGetKnownFolderPath`）找配置、数据与日志目录，WebView2 的用户数据目录同样走已知文件夹，都不读 `%APPDATA%` / `%LOCALAPPDATA%` 环境变量。所以 `measure-windows.ps1 -App` 启动的 Wisp 读写的就是当前用户真实的 `settings.json`、`clipboard.db`、WebView2 配置与日志，测量结果也受这些设置影响；脚本要求显式加 `-UseRealProfile` 确认，只在专用的测量账户、虚拟机或 CI runner 上用。
+Windows 端**无法隔离数据目录**：Wisp 通过 `dirs::config_dir()` 与 `dirs::data_local_dir()`（底层调用 `SHGetKnownFolderPath`）解析配置、数据与日志路径，WebView2 用户数据目录同样走系统已知文件夹，两者都不受 `%APPDATA%` / `%LOCALAPPDATA%` 环境变量影响。
+
+因此 `measure-windows.ps1 -App` 启动的 Wisp 会直接读写当前用户的真实 `settings.json`、`clipboard.db`、WebView2 数据与日志，测量结果也受现有设置影响。脚本强制要求显式传入 `-UseRealProfile` 确认，建议只在专用测试账户、虚拟机或 CI runner 中运行。

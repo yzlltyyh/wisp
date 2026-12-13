@@ -361,6 +361,65 @@ describe('模型与服务', () => {
     return h
   }
 
+  it('从服务卡片直接进入编辑器，取消后回到原卡片而不是完整模板列表', async () => {
+    const h = newProviderHarness()
+    const tpl = { ...TEMPLATES[0], id: 'openai-responses', provider: provider('openai-responses') }
+    h.handle('provider_templates', () => [tpl])
+    h.handle('provider_new', () => tpl.provider)
+    renderApp('providers')
+    await userEvent.click(await screen.findByTestId('card-openai-responses'))
+    await userEvent.click(await screen.findByTestId('provider-back'))
+    expect(await screen.findByTestId('provider-empty')).toBeInTheDocument()
+    expect(screen.queryByTestId('template-picker')).toBeNull()
+    expect(screen.getByTestId('card-openai-responses')).toHaveFocus()
+    expect(h.callsOf('provider_add')).toHaveLength(0)
+  })
+
+  it('模板加载失败可以就地重试，未添加服务也可直接前往离线模型', async () => {
+    const h = newProviderHarness()
+    h.handle('provider_templates', () => {
+      throw { code: 'io', message: 'errors.ipc.io', llm: null }
+    })
+    renderApp('providers')
+    const failure = await screen.findByTestId('templates-failed')
+    h.handle('provider_templates', () => TEMPLATES)
+    await userEvent.click(within(failure).getByRole('button'))
+    await userEvent.click(await screen.findByTestId('card-others'))
+    expect(await screen.findByTestId('template-qwen')).toBeInTheDocument()
+    expect(h.callsOf('provider_templates')).toHaveLength(2)
+    await userEvent.click(screen.getByTestId('picker-back'))
+    await userEvent.click(await screen.findByTestId('providers-offline'))
+    await waitFor(() =>
+      expect(screen.getByTestId('settings-nav-offline')).toHaveAttribute('aria-selected', 'true'),
+    )
+    expect(h.callsOf('settings_patch')).toHaveLength(0)
+  })
+
+  it('服务已添加但默认模型保存失败：保留服务和 Key，提示手动选择而非宣告成功', async () => {
+    const h = newProviderHarness()
+    h.handle('settings_patch', () => {
+      throw { code: 'io', message: 'errors.ipc.io', llm: null }
+    })
+    renderApp('providers')
+    await userEvent.click(await screen.findByTestId('card-others'))
+    await userEvent.click(await screen.findByTestId('template-openai'))
+    await userEvent.type(await screen.findByTestId('key-input'), 'sk-test')
+    await userEvent.click(screen.getByTestId('provider-test'))
+    await screen.findByTestId('model-row-gpt-mini')
+    await userEvent.click(screen.getByTestId('provider-add'))
+    await waitFor(() =>
+      expect(screen.getByTestId('provider-editor')).not.toHaveAttribute('data-new'),
+    )
+    const notice = screen.getByTestId('settings-notice')
+    expect(notice).toHaveAttribute('data-tone', 'danger')
+    expect(notice).toHaveTextContent('默认模型')
+    expect(notice).toHaveTextContent('OpenAI')
+    await userEvent.click(screen.getByTestId('provider-back'))
+    expect(await screen.findByTestId('provider-row-openai')).toBeInTheDocument()
+    expect(h.callsOf('provider_add')).toHaveLength(1)
+    expect(h.callsOf('secret_delete')).toHaveLength(0)
+  })
+
   it('完整流程：选模板 → 填 Key（不用回车）→ 实时 URL → 测试（草稿 Key 随命令带上）→ 拉取模型 → 添加时写 Key 并补上默认模型', async () => {
     const h = newProviderHarness()
     renderApp('providers')
@@ -381,7 +440,11 @@ describe('模型与服务', () => {
     )
     const url = screen.getByTestId('provider-base-url')
     await userEvent.type(url, '#')
-    await waitFor(() => expect(screen.getByTestId('url-preview')).toHaveTextContent('不追加版本段'))
+    await waitFor(() =>
+      expect(screen.getByTestId('url-preview')).toHaveTextContent(
+        '不自动添加版本号，仍会追加接口路径',
+      ),
+    )
 
     // 测试：草稿 Key 随命令带上，只用于这一次请求，不读也不写凭据存储
     await userEvent.click(screen.getByTestId('provider-test'))
@@ -532,7 +595,7 @@ describe('模型与服务', () => {
     expect(await screen.findByTestId('test-verdict')).toHaveTextContent('连接失败')
     // Key 无效不再用错误卡片重复一遍：步骤行的状态码 + Key 字段的就地提示
     expect(screen.getByTestId('test-report')).toHaveTextContent('HTTP 401')
-    expect(screen.getByTestId('test-report')).not.toHaveTextContent('API Key 无效或没有权限')
+    expect(screen.getByTestId('test-report')).not.toHaveTextContent('API Key 无效或权限不足')
     expect(h.callsOf('provider_models')).toHaveLength(0)
     // 已保存的 Key 被拒绝：保存状态写明「被拒绝」，下面提示，「更换」是主要操作
     expect(screen.getByTestId('key-saved')).toHaveTextContent('已保存在钥匙串 · 被拒绝')
@@ -603,11 +666,11 @@ describe('模型与服务', () => {
     await userEvent.click(await screen.findByTestId('provider-test'))
     expect(await screen.findByTestId('test-verdict')).toHaveTextContent('连接失败')
     // 判为 auth：Key 字段就地标红（这里没有填 Key，提示先填写）
-    expect(screen.getByTestId('key-rejected')).toHaveTextContent('服务要求 API Key')
+    expect(screen.getByTestId('key-rejected')).toHaveTextContent('此服务需要 API Key')
     expect(screen.getByTestId('key-input')).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByTestId('test-report')).toHaveTextContent('未执行')
-    // 不再显示「还没有接入模型」的占位卡片
-    expect(screen.getByTestId('test-report')).not.toHaveTextContent('还没有接入模型')
+    // 不再显示「还没有可用模型」的占位卡片
+    expect(screen.getByTestId('test-report')).not.toHaveTextContent('还没有可用模型')
   })
 
   it('还没有模型时 Base URL 写错（/models 404）：错误卡片给出「添加或去掉 /v1」', async () => {
@@ -792,7 +855,7 @@ describe('模型与服务', () => {
     expect(await screen.findByTestId('orphan-keys-banner')).toHaveTextContent(
       '有 2 个 Key 暂未从系统凭据存储删除',
     )
-    expect(screen.getByTestId('keychain-banner')).toHaveTextContent('只保存在本次运行中')
+    expect(screen.getByTestId('keychain-banner')).toHaveTextContent('仅在本次运行期间保留')
   })
 })
 
@@ -824,7 +887,7 @@ describe('快捷键', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10_500)
     })
-    expect(row).toHaveTextContent('没有收到按键')
+    expect(row).toHaveTextContent('未收到按键')
   })
 
   it('默认首选键测试超时：建议改用备选，一键换成这个动作的备选键', async () => {
@@ -953,7 +1016,7 @@ describe('快捷键', () => {
     installHarness(s)
     renderApp('hotkeys')
     const fallback = await screen.findByTestId('hotkey-translate_selection')
-    expect(fallback).toHaveTextContent('⌥D：已被其他程序占用，已改用 ⌃⌥D')
+    expect(fallback).toHaveTextContent('⌥D：已被其他应用占用，已改用 ⌃⌥D')
     const failed = screen.getByTestId('hotkey-translate_input')
     expect(failed).toHaveTextContent('⌥⇧D：首选键与备选键都不可用')
     // 没注册上：录制器显示 Rust 尝试的组合（标红），而不是「未设置」
@@ -1023,7 +1086,7 @@ describe('快捷键', () => {
     renderApp('hotkeys')
     const middle = await screen.findByTestId('ext-mouse-middle')
     expect(middle).toBeDisabled()
-    expect(screen.getByTestId('hotkeys-ext')).toHaveTextContent('X11 下中键用于粘贴选中的文字')
+    expect(screen.getByTestId('hotkeys-ext')).toHaveTextContent('X11 下中键用于粘贴选中文字')
   })
 })
 
@@ -1094,7 +1157,7 @@ describe('翻译', () => {
     )
     act(() => setAppearance({ ...appearance, os: 'macos', uiLanguage: 'en-US' }))
     expect(screen.getByTestId('style-unknown-vars')).toHaveTextContent(
-      '{{product}} and {{team}} aren’t known variables',
+      '{{product}} and {{team}} aren’t supported variables',
     )
   })
 

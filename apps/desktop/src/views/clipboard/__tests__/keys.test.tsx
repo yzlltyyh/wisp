@@ -627,7 +627,7 @@ describe('纯键盘到达全部操作', () => {
 })
 
 describe('确认条', () => {
-  it('清空确认是模态的：↓ / ⌫ / 字母都不生效，Space 切换「保留置顶项」，↩ 确认', async () => {
+  it('清空确认是模态的：↓ / ⌫ / 字母都不生效，Space 切换「保留收藏」并更新清空按钮，↩ 确认', async () => {
     ipc.results.clipboard_clear = 0
     mount()
     act(() => screen.getByTestId('clip-more').click())
@@ -641,9 +641,12 @@ describe('确认条', () => {
     expect(key('KeyA', { key: 'a' }).defaultPrevented).toBe(true)
     expect(screen.getByTestId('view-clipboard').hasAttribute('data-preview')).toBe(false)
     const keep = () => screen.getByTestId('clip-keep-pinned') as HTMLInputElement
+    const confirm = within(screen.getByTestId('clip-confirm-clear'))
     expect(keep().checked).toBe(true)
+    expect(confirm.getByRole('button', { name: t('clipboard.confirm.clear_action') })).toBeTruthy()
     key('Space')
     expect(keep().checked).toBe(false)
+    expect(confirm.getByRole('button', { name: t('clipboard.confirm.clear_all') })).toBeTruthy()
     key('Enter')
     await waitFor(() => expect(ipc.called('clipboard_clear')).toEqual([{ keep_pinned: false }]))
   })

@@ -11,10 +11,10 @@
   },
   "status": {
     "cancelled": "已取消",
-    "truncated": "输出达到上限，已截断",
+    "truncated": "输出已达上限，内容已截断",
     "thinking_exhausted": "模型思考耗尽了输出额度",
     "cached": "来自缓存",
-    "param_degraded": "部分参数不受支持，已自动调整",
+    "param_degraded": "已自动调整不支持的参数",
     "retried": "已自动重试",
     "low_confidence": "语言检测可能不准确"
   },
@@ -24,79 +24,79 @@
   },
   "not_ready": {
     "no_provider": {
-      "title": "还没有接入模型",
-      "detail": "接入 OpenAI、Anthropic、Gemini 或任意兼容服务后即可使用。",
+      "title": "还没有可用模型",
+      "detail": "在设置中接入模型服务，或下载离线模型后即可使用。",
       "action": "去设置"
     },
     "no_default_model": {
       "title": "还没有选择默认模型",
-      "detail": "在「模型与服务」里为{task}选择一个默认模型。",
+      "detail": "在「模型与服务」中为{task}选择默认模型。",
       "action": "去设置"
     },
     "no_vision_model": {
       "title": "还没有能识别图片的模型",
-      "detail": "截图 OCR 需要支持图片的模型，请在设置中指定一个。",
+      "detail": "截图 OCR 需要支持图片的模型或离线 OCR 模型，请在设置中选择。",
       "action": "去设置"
     },
     "permission": {
       "accessibility": {
         "title": "需要辅助功能权限才能读取选中文字",
-        "detail": "授权后即可划词翻译；在此之前可以用输入模式。"
+        "detail": "授权后即可划词翻译；在此之前可以先用输入翻译。"
       },
       "screen_recording": {
         "title": "需要屏幕录制权限才能截图",
-        "detail": "授权后需要重新启动 Wisp 才能生效。"
+        "detail": "授权后需重新启动 Wisp 才会生效。"
       },
       "input_monitoring": {
         "title": "需要输入监控权限",
-        "detail": "浮标、双击修饰键与鼠标按键触发依赖这项权限。"
+        "detail": "划词浮标、双击修饰键和鼠标按键触发需要这项权限。"
       },
       "action": "前往系统设置",
       "relaunch": "重新启动 Wisp"
     },
     "wayland_copy_first": {
-      "title": "请先复制，再触发翻译",
+      "title": "请先复制，再翻译",
       "detail": "Wayland 下无法直接读取选中的文字。"
     },
     "capture_failed": {
       "title": "截图失败",
-      "detail": "截图没有完成，请再试一次。"
+      "detail": "未能完成截图，请重试。"
     },
     "elevated": {
       "title": "无法读取管理员窗口中的文字",
-      "detail": "目标程序以管理员身份运行，Wisp 无权读取。可以先复制，再用输入模式翻译。"
+      "detail": "目标应用以管理员身份运行，Wisp 无权读取。可以先复制，再用输入翻译。"
     },
     "keychain_unavailable": {
       "title": "系统凭据存储暂时不可用",
-      "detail": "API Key 只保存在本次运行中，重启后需要重新填写。"
+      "detail": "API Key 仅在本次运行中保留，重启 Wisp 后需要重新填写。"
     },
     "selection_unavailable": {
       "title": "无法读取选中的文字",
-      "detail": "可以先复制，再用输入模式翻译。"
+      "detail": "可以先复制，再用输入翻译。"
     },
     "retake": "重新截图",
     "offline_model_missing": {
       "title": "{model} 尚未下载",
-      "detail": "这个离线模型还没有下载到这台设备。"
+      "detail": "这个离线模型尚未下载到这台设备。"
     },
     "offline_model_downloading": {
       "title": "{model} 正在下载",
       "detail": "下载完成后即可使用。"
     },
     "offline_task_unsupported": {
-      "title": "离线翻译模型只负责翻译",
-      "detail": "离线模型不支持「{task}」，也不会自动改用云端模型。",
-      "use_cloud": "用 {model} 处理这一次"
+      "title": "当前模型只支持翻译",
+      "detail": "当前离线模型不支持「{task}」，也不会自动改用在线模型服务。",
+      "use_cloud": "本次改用 {model}"
     }
   },
   "input_hint": {
-    "accessibility": "授予辅助功能权限后可直接读取选中文本",
+    "accessibility": "授予辅助功能权限后，可直接读取选中文字",
     "screen_recording": "授予屏幕录制权限后即可截图",
-    "input_monitoring": "授予输入监控权限后即可使用扩展触发",
+    "input_monitoring": "授予输入监控权限后可使用扩展触发",
     "grant": "去授权",
-    "elevated": "目标程序以管理员身份运行，无法读取选中的文字。请先复制，再粘贴到这里",
-    "wayland_copy_first": "Wayland 下无法读取选区，请先复制，再粘贴到输入框",
-    "selection_unavailable": "无法读取选中的文字，请先复制，再粘贴到这里"
+    "elevated": "目标应用以管理员身份运行，无法自动取词，请先复制再粘贴到这里",
+    "wayland_copy_first": "Wayland 下无法直接取词，请先复制再粘贴到这里",
+    "selection_unavailable": "未能读取选中的文字，请先复制再粘贴到这里"
   },
   "dev": {
     "selection": "取词",
@@ -113,19 +113,19 @@
     "download_plain": "下载",
     "resume": "继续下载",
     "retry": "重试",
-    "missing_detail": "这个离线模型还没有下载到这台设备；下载完成后会自动继续。",
+    "missing_detail": "尚未下载到这台设备，下载完成后会自动继续。",
     "auto_continue": "下载完成后会自动继续。",
-    "failed": "下载没有完成，可以重试。",
+    "failed": "下载未完成，请重试。",
     "progress": "{n}% · {done} / {total}",
     "paused": "已暂停 · {n}%",
     "queued": "排队中…",
     "verifying": "正在校验文件…",
     "progress_label": "正在下载 {model}",
     "ready_title": "{model} 已下载",
-    "ready_detail": "可以开始使用了。",
-    "ready_retake": "重新截图即可识别。",
+    "ready_detail": "已可以使用。",
+    "ready_retake": "重新截图即可开始识别。",
     "group": "离线模型",
-    "missing_plain": "这个离线模型还没有下载到这台设备。",
+    "missing_plain": "这个离线模型尚未下载到这台设备。",
     "downloading_retake": "下载完成后重新截图即可识别。",
     "fit_confirm": "{reason}。仍要下载 {model}（{size}）？",
     "fit_confirm_ok": "仍要下载",
@@ -136,11 +136,11 @@
       "unknown": "待检测"
     },
     "fitness": {
-      "gpu_unknown": "显卡尚未检测，没有独立显卡时会很慢",
-      "cpu_only": "没有可用的显卡，在 CPU 上运行较慢",
-      "integrated_gpu": "只有集成显卡，和在 CPU 上运行一样较慢",
-      "low_memory": "这台设备的内存偏少，可能较慢或无法加载",
-      "memory_unknown": "无法读取这台设备的内存"
+      "gpu_unknown": "尚未检测显卡，没有独立显卡时会运行较慢",
+      "cpu_only": "未检测到可用的显卡，使用 CPU 运行可能较慢",
+      "integrated_gpu": "仅有集成显卡，运行速度可能与使用 CPU 时相近",
+      "low_memory": "这台设备内存偏少，运行可能较慢或无法加载",
+      "memory_unknown": "无法读取这台设备的内存大小"
     }
   }
 }

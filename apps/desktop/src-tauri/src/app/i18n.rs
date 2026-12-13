@@ -180,8 +180,8 @@ fn lookup(lang: Lang, key: &str) -> Option<&'static str> {
         (EnUs, "tray.status.queue") => "Pasting in sequence {index} / {total} · Click to stop",
         (ZhCn, "tray.translate_selection") => "划词翻译",
         (EnUs, "tray.translate_selection") => "Translate Selection",
-        (ZhCn, "tray.translate_input") => "翻译输入…",
-        (EnUs, "tray.translate_input") => "Translate Text…",
+        (ZhCn, "tray.translate_input") => "输入翻译…",
+        (EnUs, "tray.translate_input") => "Type to Translate…",
         (ZhCn, "tray.ocr") => "截图 OCR",
         (EnUs, "tray.ocr") => "Capture Text (OCR)",
         (ZhCn, "tray.ocr_translate") => "截图直接翻译",
@@ -207,18 +207,16 @@ fn lookup(lang: Lang, key: &str) -> Option<&'static str> {
         // ---- 原生对话框 ----
         (ZhCn, "dialog.clear_clipboard.title") => "清空剪贴板历史？",
         (EnUs, "dialog.clear_clipboard.title") => "Clear clipboard history?",
-        (ZhCn, "dialog.clear_clipboard.message") => {
-            "可以只删除未收藏的记录（收藏的条目保留），也可以全部删除。此操作无法撤销。"
-        }
+        (ZhCn, "dialog.clear_clipboard.message") => "可只清空未收藏的条目，或连同收藏全部清空。此操作无法撤销。",
         (EnUs, "dialog.clear_clipboard.message") => {
-            "Delete only items that aren't in favorites and keep your favorites, or delete everything. This can't be undone."
+            "Choose whether to keep your favorites or clear everything. This can't be undone."
         }
         (ZhCn, "dialog.clear_clipboard.message_synced") => {
-            "可以只删除未收藏的记录（收藏的条目保留），也可以全部删除。其他设备上的记录也会一并清除。此操作无法撤销。"
+            "可只清空未收藏的条目，或连同收藏全部清空。相应条目也会从其他同步设备上清除，此操作无法撤销。"
         }
         (EnUs, "dialog.clear_clipboard.message_synced") => {
-            "Delete only items that aren't in favorites and keep your favorites, or delete everything. Items on your other \
-             devices will be cleared too. This can't be undone."
+            "Choose whether to keep your favorites or clear everything. Cleared items will also be removed from your \
+             other synced devices. This can't be undone."
         }
         (ZhCn, "dialog.clear_clipboard.ok") => "清空（保留收藏）",
         (EnUs, "dialog.clear_clipboard.ok") => "Clear (Keep Favorites)",
@@ -234,8 +232,8 @@ fn lookup(lang: Lang, key: &str) -> Option<&'static str> {
         (EnUs, "dialog.update.latest.message") => "Wisp {version} is the latest version.",
         (ZhCn, "dialog.update.failed.title") => "无法检查更新",
         (EnUs, "dialog.update.failed.title") => "Couldn't check for updates",
-        (ZhCn, "dialog.update.failed.message") => "请检查网络连接后重试。",
-        (EnUs, "dialog.update.failed.message") => "Check your network connection and try again.",
+        (ZhCn, "dialog.update.failed.message") => "请检查网络连接或代理设置后重试。",
+        (EnUs, "dialog.update.failed.message") => "Check your network or proxy settings and try again.",
         (ZhCn, "dialog.glossary.import") => "导入术语表",
         (EnUs, "dialog.glossary.import") => "Import Glossary",
         (ZhCn, "dialog.glossary.export") => "导出术语表",
@@ -250,28 +248,32 @@ fn lookup(lang: Lang, key: &str) -> Option<&'static str> {
         (ZhCn, "notify.no_tray.title") => "Wisp 已在后台运行",
         (EnUs, "notify.no_tray.title") => "Wisp is running in the background",
         (ZhCn, "notify.no_tray.body") => {
-            "当前桌面没有可用的系统托盘（GNOME 需要安装 AppIndicator 扩展），已打开设置窗口。全部功能仍可通过快捷键使用。"
+            "系统托盘不可用，已打开设置。GNOME 需要安装 AppIndicator 扩展。使用 X11 时，仍可按快捷键打开面板。"
         }
         (EnUs, "notify.no_tray.body") => {
-            "No system tray is available (on GNOME, install the AppIndicator extension), so Settings was opened instead. All features remain available via shortcuts."
+            "Wisp opened Settings because the system tray is unavailable. On GNOME, install the AppIndicator extension. On X11, shortcuts still work."
         }
         (ZhCn, "notify.cli.unknown_action.title") => "无法识别的动作",
         (EnUs, "notify.cli.unknown_action.title") => "Unknown action",
-        (ZhCn, "notify.cli.unknown_action.body") => "--trigger 不支持「{action}」。可用的动作：{actions}",
-        (EnUs, "notify.cli.unknown_action.body") => "--trigger does not accept \"{action}\". Available: {actions}",
+        (ZhCn, "notify.cli.unknown_action.body") => "--trigger 不支持「{action}」。可用动作：{actions}",
+        (EnUs, "notify.cli.unknown_action.body") => {
+            "--trigger doesn't support \"{action}\". Available actions: {actions}"
+        }
         (ZhCn, "notify.update_ready.title") => "Wisp 新版本已安装",
         (EnUs, "notify.update_ready.title") => "Wisp update installed",
-        (ZhCn, "notify.update_ready.body") => "{version} 将在下次启动时生效。",
-        (EnUs, "notify.update_ready.body") => "Version {version} will be used the next time Wisp starts.",
+        (ZhCn, "notify.update_ready.body") => "{version} 将在下次启动 Wisp 时生效。",
+        (EnUs, "notify.update_ready.body") => "Version {version} will take effect the next time Wisp starts.",
         (ZhCn, "notify.update_installing.title") => "正在更新 Wisp",
         (EnUs, "notify.update_installing.title") => "Updating Wisp",
         (ZhCn, "notify.update_installing.body") => "正在安装 {version}，完成后会自动重新打开。",
-        (EnUs, "notify.update_installing.body") => "Installing version {version}. Wisp will reopen when it's done.",
+        (EnUs, "notify.update_installing.body") => {
+            "Installing version {version}. Wisp will reopen automatically when done."
+        }
         // 离线模型下载完成（设置窗口不在前台时；{model} 是模型的产品名，不翻译）
         (ZhCn, "notify.offline_ready.title") => "离线模型已下载",
         (EnUs, "notify.offline_ready.title") => "Offline model downloaded",
-        (ZhCn, "notify.offline_ready.body") => "{model} 已可以使用，识别与翻译都在这台设备上完成。",
-        (EnUs, "notify.offline_ready.body") => "{model} is ready. Recognition and translation run on this device.",
+        (ZhCn, "notify.offline_ready.body") => "{model} 已下载，可在本机离线使用。",
+        (EnUs, "notify.offline_ready.body") => "{model} is ready to use offline.",
         // ---- macOS 应用菜单（app_menu.rs；用词与系统应用一致） ----
         (ZhCn, "app_menu.about") => "关于 Wisp",
         (EnUs, "app_menu.about") => "About Wisp",

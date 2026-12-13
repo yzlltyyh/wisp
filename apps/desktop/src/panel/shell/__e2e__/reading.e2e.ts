@@ -19,14 +19,21 @@ async function widthOf(page: Page, testId: string): Promise<number> {
   return Math.round(box?.width ?? 0)
 }
 
-/** 两个元素的位置关系（布局盒，不受动画中的 opacity 影响） */
+/** 同一帧读取两个布局盒，避免把整个面板在两次测量间的位移误判成两栏错位。 */
 async function boxes(page: Page, a: string, b: string) {
-  const [ba, bb] = await Promise.all([
-    page.getByTestId(a).boundingBox(),
-    page.getByTestId(b).boundingBox(),
-  ])
-  if (!ba || !bb) throw new Error(`${a} / ${b} 不可见`)
-  return [ba, bb] as const
+  return page.evaluate(
+    ([first, second]) => {
+      const box = (id: string) => {
+        const el = document.querySelector(`[data-testid="${id}"]`)
+        const rect = el?.getBoundingClientRect()
+        if (!rect?.width || !rect.height) throw new Error(`${id} 不可见`)
+        const { x, y, width, height } = rect
+        return { x, y, width, height }
+      }
+      return [box(first), box(second)] as const
+    },
+    [a, b] as const,
+  )
 }
 
 /** 滚动容器的滚动比例与是否溢出 */

@@ -8,6 +8,7 @@ import type { ProviderTemplate, TemplateGroup } from '../../shared/ipc/types'
 import { useKeyScope } from '../../shared/keys/useKeyScope'
 import { Icon, IconButton, Section, Skeleton } from '../../shared/ui'
 import { useReselect, useSubviewTitle } from '../context'
+import { TemplateLoadError } from './TemplateCard'
 import { ProviderLogo } from './logos'
 import { hostOf, OPENAI_TEMPLATES, templateName } from './model'
 
@@ -55,6 +56,7 @@ export function TemplateTile({
       className="st-tile"
       onClick={() => onPick(template)}
       disabled={busy}
+      data-nav-id={`template-${template.id}`}
       data-testid={`template-${template.id}`}
     >
       <ProviderLogo templateId={template.id} name={name} tone="neutral" />
@@ -74,11 +76,13 @@ export function TemplatePicker({
   onPick,
   onBack,
   busyId,
+  onRetry,
 }: {
   templates: readonly ProviderTemplate[] | null
   onPick: (t: ProviderTemplate) => void
   onBack: () => void
   busyId: string | null
+  onRetry: () => void
 }) {
   const t = useT()
   // Esc 返回列表（子页的统一约定）；再点一次侧栏的「模型与服务」同样返回
@@ -105,6 +109,8 @@ export function TemplatePicker({
         <div className="st-skeleton-card">
           <Skeleton lines={4} />
         </div>
+      ) : !templates.length ? (
+        <TemplateLoadError onRetry={onRetry} />
       ) : (
         GROUPS.map((g) => {
           const list = templates.filter((tpl) => g.groups.includes(tpl.group))

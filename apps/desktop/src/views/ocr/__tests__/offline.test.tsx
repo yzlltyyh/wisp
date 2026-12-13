@@ -219,7 +219,7 @@ describe('等待阶段', () => {
     expect(screen.getByTestId('view-ocr')).toHaveTextContent('正在加载离线模型…')
     // 补充说明一开始就在（布局不跳），由 CSS 几秒后才淡入
     const late = within(screen.getByTestId('ocr-stream')).getByText(
-      '第一次加载需要十几秒，之后会快很多',
+      '首次加载可能需要十几秒，之后会快很多',
     )
     expect(late).toHaveClass('ui-late')
     await push('r-ocr', { type: 'delta', text: '你好' })
@@ -241,7 +241,7 @@ describe('等待阶段', () => {
     })
     expect(screen.getByTestId('view-ocr')).toHaveTextContent('云端处理中…')
     expect(screen.getByTestId('ocr-stream')).toHaveTextContent(
-      'PP-StructureV3 通常较慢，服务繁忙时要等几十秒',
+      'PP-StructureV3 处理通常较慢，服务繁忙时可能需要等待几十秒',
     )
   })
 })
@@ -279,7 +279,7 @@ describe('识别模型菜单与模式', () => {
     const list = await screen.findByTestId('ocr-recognize-list')
     const markdown = within(list).getByTestId('ocr-recognize-list-item-mode-markdown')
     expect(markdown).toHaveAttribute('aria-disabled', 'true')
-    expect(markdown).toHaveTextContent('PP-OCRv6 Small 只识别文字，不支持结构化')
+    expect(markdown).toHaveTextContent('PP-OCRv6 Small 不支持结构化模式')
   })
 
   it('结构化模式下改用云端 PP-OCRv6：改按段落识别（不留下一个不支持的选中项）', async () => {

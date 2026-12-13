@@ -193,7 +193,7 @@ describe('输入视图', () => {
     )
   })
 
-  it('命令失败（还没有接入模型）：切到翻译视图，由它显示错误卡片', async () => {
+  it('命令失败（还没有可用模型）：切到翻译视图，由它显示错误卡片', async () => {
     ipc.handlers.translate_start = () => {
       throw new WispIpcError('translate_start', {
         code: 'not_ready',
@@ -256,7 +256,9 @@ describe('输入视图', () => {
 
   it('取词失败的原因用 NotReadyBanner 显示；缺权限时「去授权」打开系统设置，可关闭', () => {
     mount('', { reason: 'permission_missing', permission: 'accessibility' })
-    expect(screen.getByTestId('iv-hint')).toHaveTextContent('授予辅助功能权限后可直接读取选中文本')
+    expect(screen.getByTestId('iv-hint')).toHaveTextContent(
+      '授予辅助功能权限后，可直接读取选中文字',
+    )
     fireEvent.click(screen.getByTestId('iv-hint-action'))
     expect(ipc.calls.find(([c]) => c === 'permissions_open')?.[1]).toEqual({
       kind: 'accessibility',

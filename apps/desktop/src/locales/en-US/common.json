@@ -45,8 +45,8 @@
     "no_results": "No results",
     "on": "On",
     "off": "Off",
-    "loading_model": "Loading the offline model…",
-    "loading_slow": "The first load takes 10–20 seconds; later ones are much faster",
+    "loading_model": "Loading offline model…",
+    "loading_slow": "The first load may take 10–20 seconds. Later loads are faster.",
     "queued": "Processing in the cloud…"
   },
   "lang": {
@@ -118,11 +118,11 @@
     "index_translate_9b": "Index-Translate 9B"
   },
   "download_error": {
-    "network": "The connection dropped. What’s downloaded is kept, and retrying picks up where it stopped",
-    "server": "The download source is unavailable right now. Try again later",
-    "checksum_mismatch": "The files failed verification and were discarded. Try again",
-    "disk_full": "Not enough disk space. Free some up and try again",
-    "io": "Couldn’t write to the models folder",
+    "network": "Connection dropped. Downloaded progress is kept — retry to resume",
+    "server": "Download source is temporarily unavailable. Try again later",
+    "checksum_mismatch": "File verification failed; the downloaded files were discarded. Try again",
+    "disk_full": "Not enough disk space. Free up space and try again",
+    "io": "Couldn’t write to the models folder. Check folder permissions or disk status",
     "extract": "Couldn’t unpack the runtime. Try again"
   }
 }

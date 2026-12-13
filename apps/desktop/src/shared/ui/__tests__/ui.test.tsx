@@ -502,7 +502,7 @@ describe('HotkeyRecorder', () => {
     fireEvent.click(button)
     await press(button, { key: 'k', code: 'KeyK', altKey: true })
     expect(onChange).not.toHaveBeenCalled()
-    expect(screen.getByText(/无法检测冲突|Couldn't check for conflicts/)).toBeTruthy()
+    expect(screen.getByText(/无法检测冲突|Couldn’t check for conflicts/)).toBeTruthy()
   })
 
   it('Esc 取消、⌫ 清除；裸键需要修饰键', async () => {

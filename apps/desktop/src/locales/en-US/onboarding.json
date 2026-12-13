@@ -13,89 +13,89 @@
   },
   "welcome": {
     "title": "Welcome to Wisp",
-    "description": "Select, capture or copy, press a shortcut, and the result appears right next to your cursor. Setup takes about a minute.",
+    "description": "Translate, capture text on screen, or find something you copied without switching apps.",
     "start": "Get started",
     "feature_desc": {
-      "translate_selection": "Select text in any app and watch the translation stream in",
-      "ocr": "Drag over any part of the screen to recognize its text",
-      "clipboard": "Find anything you copied and paste it in one step"
+      "translate_selection": "Read the translation next to your selection",
+      "ocr": "Drag to select an area and extract the text",
+      "clipboard": "Find and paste something you copied earlier"
     }
   },
   "permissions": {
     "title": "Grant two permissions",
-    "description": "macOS needs your permission for Wisp to read selected text and the screen.",
-    "privacy": "Wisp reads the selection or the screen only when you press a shortcut — never in the background.",
+    "description": "macOS requires your permission for Wisp to read selected text and capture the screen.",
+    "privacy": "Wisp uses accessibility features to read selections and paste. It captures the screen only when you start a screenshot, never in the background.",
     "all_set": "Both permissions are ready",
     "granted": "Granted",
     "denied": "Denied",
-    "not_granted": "Not allowed",
+    "not_granted": "Not granted",
     "open_again": "Open again",
-    "relaunch_hint": "Already switched it on in System Settings? Screen Recording takes effect after Wisp relaunches.",
+    "relaunch_hint": "Already turned it on in System Settings? Relaunch Wisp for Screen Recording to take effect.",
     "lost_title": "System permissions were reset by the update.",
-    "lost_detail": "In System Settings, select Wisp and remove it with “−”, then add it again — or turn the switch off and on.",
+    "lost_detail": "In System Settings, select Wisp, click “−” to remove it, then add it again — or toggle the switch off and back on.",
     "accessibility": {
       "title": "Accessibility",
-      "why": "Read the selected text and paste clipboard items back into apps"
+      "why": "Read selected text and paste clipboard items back into the original app"
     },
     "screen_recording": {
       "title": "Screen Recording",
-      "why": "Screenshot OCR needs to read what’s on screen"
+      "why": "Capture the area you select for screenshot OCR"
     }
   },
   "model": {
     "title": "Connect a model",
-    "description": "Translation and screenshot OCR run on the model you choose. Your API key stays in the system credential store.",
-    "openai_protocol": "Responses is OpenAI’s newer, recommended protocol; Chat is more widely compatible",
-    "key_hint": "Saved to the system credential store when you continue.",
+    "description": "Choose a model for translation and screenshot OCR. Wisp saves API keys in the system credential store.",
+    "openai_protocol": "OpenAI recommends its newer Responses API. More third-party services support Chat.",
+    "key_hint": "Saved to the system credential store when you save and continue.",
     "save": "Save and continue",
     "configured": "Connected: {names}",
-    "add_another": "Add another service",
-    "sync_link": "Already use Wisp on another device? Connect sync",
+    "add_another": "Add another model service",
+    "sync_link": "Already use Wisp on another device? Set up sync",
     "offline": {
       "link": "Rather not use an API key? Use offline models",
       "title": "Use offline models",
-      "description": "The models are downloaded and run on this device, so the text you recognize and translate never leaves it.",
+      "description": "Run OCR and translation on this device after downloading. No API key is needed, and nothing is sent to a model provider.",
       "light": "Light",
       "quality": "High quality",
-      "light_desc": "Runs smoothly on most devices",
-      "quality_desc": "Tables, complex layouts and better translations",
+      "light_desc": "Uses less memory and disk space",
+      "quality_desc": "Better translations and OCR for tables and complex layouts",
       "models": "{ocr} + {translate}",
       "size": "About {size}",
       "recommended": "Recommended",
-      "note": "Downloads continue in the background, so you can go on. Follow the progress in Settings › Offline models; you can switch to other models any time.",
+      "note": "You can finish setup while the models download. Check progress and manage your models in Settings › Offline models.",
       "start": "Download and continue",
-      "configured": "Using offline models (on this device only)",
+      "configured": "Using offline models (this device only)",
       "start_anyway": "Download anyway and continue"
     }
   },
   "try": {
     "title": "Try it",
     "description": "Try Wisp’s two main shortcuts on the text below.",
-    "sample": "Wisp stays out of your way: it idles at near-zero CPU, wakes in milliseconds, and streams the translation right next to your cursor.",
+    "sample": "Wisp stays out of your way: it runs quietly in the background, responds quickly, and shows the translation right next to your cursor.",
     "task": {
       "translate_selection": "Select the text above, then press",
       "clipboard": "Open clipboard history with"
     },
     "task_nokey": {
       "translate_selection": "Select the text above, then press the “Translate selection” shortcut",
-      "clipboard": "Press the “Clipboard” shortcut to open your clipboard history"
+      "clipboard": "Press the “Clipboard” shortcut to open clipboard history"
     },
     "hint": {
-      "translate_selection": "The panel appears next to the selection and the translation streams in",
-      "clipboard": "Everything you copied recently is here"
+      "translate_selection": "The panel opens next to the selection and streams the translation",
+      "clipboard": "Your recent copies appear here"
     },
-    "done": "Done!",
-    "broken": "{issue}. Pick another shortcut below.",
-    "unbound": "No shortcut yet — record one below.",
-    "unavailable": "Global shortcuts aren’t available here — use “Try it now” instead.",
-    "fix": "Press a new combination to save it",
+    "done": "Done",
+    "broken": "{issue}. Record a different shortcut below.",
+    "unbound": "No shortcut set — record one below.",
+    "unavailable": "Global shortcuts aren’t available here — click “Try it now” instead.",
+    "fix": "Press a new shortcut to save it",
     "try_now": "Try it now",
-    "more": "You can also press {combo} any time for screenshot OCR.",
-    "more_nokey": "You can also start screenshot OCR any time from the tray menu.",
+    "more": "You can also press {combo} anytime for screenshot OCR.",
+    "more_nokey": "You can also start screenshot OCR anytime from the tray menu.",
     "finish_done": "Start using Wisp",
-    "no_model": "No model is connected yet, so translation will fail.",
+    "no_model": "No model is configured yet, so translation isn’t ready.",
     "go_model": "Connect a model",
-    "no_permission": "Accessibility isn’t granted yet. Wisp needs it to read selected text and paste in other apps.",
+    "no_permission": "Accessibility permission isn’t granted yet — Wisp needs it to read selected text and paste into other apps.",
     "go_permissions": "Grant access"
   }
 }

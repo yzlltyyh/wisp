@@ -10,11 +10,11 @@
     "refine": "Improve translation"
   },
   "status": {
-    "cancelled": "Cancelled",
-    "truncated": "Output hit the limit and was truncated",
-    "thinking_exhausted": "The model used up its output budget while thinking",
+    "cancelled": "Canceled",
+    "truncated": "Output reached the limit and was cut off",
+    "thinking_exhausted": "The model used up its output limit while thinking",
     "cached": "From cache",
-    "param_degraded": "Some parameters were unsupported and adjusted",
+    "param_degraded": "Unsupported parameters were adjusted",
     "retried": "Retried automatically",
     "low_confidence": "Language detection may be inaccurate"
   },
@@ -24,8 +24,8 @@
   },
   "not_ready": {
     "no_provider": {
-      "title": "No model connected yet",
-      "detail": "Connect OpenAI, Anthropic, Gemini, or any compatible service to get started.",
+      "title": "No model set up yet",
+      "detail": "Connect a model service in Settings, or download an offline model to get started.",
       "action": "Go to settings"
     },
     "no_default_model": {
@@ -35,68 +35,68 @@
     },
     "no_vision_model": {
       "title": "No model can read images yet",
-      "detail": "Screenshot OCR needs a model with image input. Pick one in Settings.",
+      "detail": "Screenshot OCR needs a vision model or an offline OCR model. Choose one in Settings.",
       "action": "Go to settings"
     },
     "permission": {
       "accessibility": {
-        "title": "Accessibility permission is needed to read selected text",
+        "title": "Accessibility permission needed to read selected text",
         "detail": "Grant it to translate selections. Until then, you can type to translate."
       },
       "screen_recording": {
-        "title": "Screen Recording permission is needed to capture",
-        "detail": "Screen Recording takes effect after Wisp relaunches."
+        "title": "Screen Recording permission needed to capture",
+        "detail": "Relaunch Wisp after granting it for it to take effect."
       },
       "input_monitoring": {
-        "title": "Input Monitoring permission is needed",
-        "detail": "The floating button next to selected text, double-tap modifiers, and mouse buttons rely on it."
+        "title": "Input Monitoring permission needed",
+        "detail": "The floating button, double-tap modifiers, and mouse button triggers need this permission."
       },
       "action": "Open System Settings",
       "relaunch": "Relaunch Wisp"
     },
     "wayland_copy_first": {
       "title": "Copy first, then translate",
-      "detail": "On Wayland, selected text can't be read directly."
+      "detail": "On Wayland, selected text can’t be read directly."
     },
     "capture_failed": {
       "title": "Screenshot failed",
-      "detail": "The screenshot didn't finish. Please try again."
+      "detail": "Couldn’t capture the screen. Try again."
     },
     "elevated": {
-      "title": "Can't read text from an administrator window",
-      "detail": "The target app runs as administrator, so Wisp can't read it. Copy the text and type to translate instead."
+      "title": "Can’t read text from an administrator window",
+      "detail": "That app is running as administrator, so Wisp can’t read its selection. Copy the text and type to translate instead."
     },
     "keychain_unavailable": {
       "title": "System credential store is unavailable",
-      "detail": "Your API key is kept for this session only and must be re-entered after restart."
+      "detail": "Your API key is kept for this session only and will need to be entered again after restarting Wisp."
     },
     "selection_unavailable": {
-      "title": "Can't read the selected text",
-      "detail": "Copy it first, then translate it in input mode."
+      "title": "Couldn’t read the selected text",
+      "detail": "Copy it first, then type to translate."
     },
     "retake": "Capture again",
     "offline_model_missing": {
       "title": "{model} isn’t downloaded yet",
-      "detail": "This offline model isn’t on this device yet."
+      "detail": "This offline model hasn’t been downloaded to this device yet."
     },
     "offline_model_downloading": {
       "title": "{model} is downloading",
-      "detail": "It’s ready to use once the download finishes."
+      "detail": "It will be ready as soon as the download finishes."
     },
     "offline_task_unsupported": {
-      "title": "The offline model only translates",
-      "detail": "Offline models can’t do “{task}”, and Wisp won’t switch to a cloud model for it on its own.",
+      "title": "This model only supports translation",
+      "detail": "This offline model doesn’t support “{task}”, and Wisp won’t automatically switch to an online model service.",
       "use_cloud": "Use {model} this time"
     }
   },
   "input_hint": {
-    "accessibility": "Grant Accessibility access to read selected text directly",
-    "screen_recording": "Grant Screen Recording access to take screenshots",
-    "input_monitoring": "Grant Input Monitoring access to use the extra triggers",
+    "accessibility": "Grant Accessibility permission to read selected text directly",
+    "screen_recording": "Grant Screen Recording permission to take screenshots",
+    "input_monitoring": "Grant Input Monitoring permission to use extra triggers",
     "grant": "Grant access",
-    "elevated": "The app is running as administrator, so Wisp can't read its selection. Copy the text and paste it here",
-    "wayland_copy_first": "Wayland doesn't let Wisp read the selection. Copy the text first, then paste it here",
-    "selection_unavailable": "Wisp couldn't read the selected text. Copy it first, then paste it here"
+    "elevated": "That app runs as administrator, so Wisp can’t read its selection. Copy the text and paste it here.",
+    "wayland_copy_first": "Wayland doesn’t allow reading selections directly. Copy the text first, then paste it here.",
+    "selection_unavailable": "Couldn’t read the selected text. Copy it first, then paste it here."
   },
   "dev": {
     "selection": "Selection",
@@ -113,20 +113,20 @@
     "download_plain": "Download",
     "resume": "Resume download",
     "retry": "Retry",
-    "missing_detail": "This offline model isn’t on this device yet. Once it’s downloaded, this picks up automatically.",
-    "auto_continue": "Once it’s downloaded, this picks up automatically.",
-    "failed": "The download didn’t finish. You can retry.",
+    "missing_detail": "Not downloaded to this device yet. Once it finishes, this will continue automatically.",
+    "auto_continue": "This will continue automatically once the download finishes.",
+    "failed": "Download didn’t finish. Try again.",
     "progress": "{n}% · {done} of {total}",
     "paused": "Paused · {n}%",
-    "queued": "Waiting…",
+    "queued": "Queued…",
     "verifying": "Verifying files…",
     "progress_label": "Downloading {model}",
-    "ready_title": "{model} is downloaded",
-    "ready_detail": "It’s ready to use.",
+    "ready_title": "{model} downloaded",
+    "ready_detail": "Ready to use.",
     "ready_retake": "Capture again to recognize the text.",
     "group": "Offline models",
     "missing_plain": "This offline model isn’t on this device yet.",
-    "downloading_retake": "Once it’s downloaded, capture again to recognize the text.",
+    "downloading_retake": "Capture again to recognize text once the download finishes.",
     "fit_confirm": "{reason}. Download {model} ({size}) anyway?",
     "fit_confirm_ok": "Download anyway",
     "fit": {
@@ -136,11 +136,11 @@
       "unknown": "To be checked"
     },
     "fitness": {
-      "gpu_unknown": "The graphics card isn’t checked yet; without a dedicated one it runs slowly",
-      "cpu_only": "No usable GPU, so it runs slowly on the CPU",
-      "integrated_gpu": "Integrated graphics only, so it runs as slowly as on the CPU",
-      "low_memory": "This device is short on memory; the model may be slow or fail to load",
-      "memory_unknown": "Could not read how much memory this device has"
+      "gpu_unknown": "Graphics hardware hasn’t been checked yet; without a dedicated GPU, it will run slowly",
+      "cpu_only": "No compatible GPU detected. Running on the CPU may be slower.",
+      "integrated_gpu": "Integrated graphics only. Performance may be similar to running on the CPU.",
+      "low_memory": "This device has limited memory; the model may run slowly or fail to load",
+      "memory_unknown": "Couldn’t detect how much memory this device has"
     }
   }
 }

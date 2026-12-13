@@ -82,6 +82,20 @@ afterEach(() => {
 })
 
 describe('读取失败', () => {
+  it('服务模板加载失败：保留离线入口，重试后可以继续选择服务', async () => {
+    const h = installHarness()
+    h.handle('provider_templates', () => {
+      throw { code: 'io', message: 'errors.ipc.io', llm: null }
+    })
+    start(2)
+    const failure = await screen.findByTestId('templates-failed')
+    expect(screen.getByTestId('onboarding-offline-link')).toBeInTheDocument()
+    h.handle('provider_templates', () => TEMPLATES)
+    await userEvent.click(within(failure).getByRole('button'))
+    expect(await screen.findByTestId('card-anthropic')).toBeEnabled()
+    expect(h.callsOf('provider_templates')).toHaveLength(2)
+  })
+
   it('settings_get 失败：说明 + 重试 + 稍后设置，不会一直停在骨架上', async () => {
     const h = installHarness()
     let fail = true
@@ -121,7 +135,7 @@ describe('步骤条与「试一试」的前置提示', () => {
     )
     expect(screen.getByTestId('onboarding-step-model')).toHaveAttribute('data-state', 'skipped')
     expect(screen.getByTestId('onboarding-step-permissions')).toHaveTextContent('（已跳过）')
-    expect(screen.getByTestId('try-no-model')).toHaveTextContent('还没接入模型')
+    expect(screen.getByTestId('try-no-model')).toHaveTextContent('尚未配置可用模型')
     expect(screen.getByTestId('try-no-permission')).toBeInTheDocument()
     await userEvent.click(within(screen.getByTestId('try-no-model')).getByRole('button'))
     expect(await screen.findByTestId('onboarding-model')).toBeInTheDocument()

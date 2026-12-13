@@ -223,7 +223,7 @@ export function ProviderEditor({
     }
   }
 
-  /** 取消新建：回到选模板（草稿的 Key 从没写进凭据存储，不用清理） */
+  /** 取消新建：返回原来的服务卡片或模板列表（草稿的 Key 从没写进凭据存储，不用清理） */
   const cancelNew = () => {
     setConfirmDiscard(false)
     onBack()

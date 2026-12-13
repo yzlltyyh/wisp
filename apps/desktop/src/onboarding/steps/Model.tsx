@@ -49,10 +49,10 @@ import {
   uniqueName,
 } from '../../settings/providers/model'
 import { translateReady } from '../../settings/providers/engine'
-import { FeaturedCards } from '../../settings/providers/TemplateCard'
+import { FeaturedCards, TemplateLoadError } from '../../settings/providers/TemplateCard'
 import { TemplateTile } from '../../settings/providers/TemplatePicker'
 import { addProvider } from '../../settings/providers/persist'
-import { loadTemplates } from '../../settings/providers/templates'
+import { useTemplates } from '../../settings/providers/templates'
 import { isAuthFailure, TestReport, TestVerdictBadge } from '../../settings/providers/TestReport'
 import { UrlPreview } from '../../settings/providers/UrlPreview'
 import {
@@ -103,21 +103,11 @@ export function Model({
   const defaults = state.defaults
   const [dir, setDir] = useState<1 | -1>(1)
   const [entered, setEntered] = useState(false)
-  const [templates, setTemplates] = useState<ProviderTemplate[] | null>(null)
+  const { templates, retry } = useTemplates()
   const [creating, setCreating] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const host = useRef<HTMLDivElement>(null)
   const draftId = draft?.provider.id ?? ''
-
-  useEffect(() => {
-    let alive = true
-    loadTemplates()
-      .then((list) => alive && setTemplates(list))
-      .catch(() => alive && setTemplates([]))
-    return () => {
-      alive = false
-    }
-  }, [])
 
   // 换阶段之后焦点交给新阶段的标题（表单里 Key 输入框自动获得焦点时不动）
   const phaseKey = phase === 'form' ? `form:${draftId}` : phase
@@ -243,6 +233,8 @@ export function Model({
       <div className="ob-others" data-testid="onboarding-others">
         {templates === null ? (
           <Skeleton lines={4} />
+        ) : !templates.length ? (
+          <TemplateLoadError onRetry={retry} />
         ) : (
           <div className="st-tiles ob-tiles">
             {templates
@@ -301,6 +293,7 @@ export function Model({
     body = (
       <div data-testid="onboarding-cards">
         <FeaturedCards
+          onRetry={retry}
           templates={templates}
           busyId={creating}
           onPick={(tpl) => void pick(tpl)}

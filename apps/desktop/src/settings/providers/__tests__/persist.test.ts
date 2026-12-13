@@ -78,7 +78,7 @@ describe('服务的写入', () => {
     const ok = await saveProvider(provider('a', { name: 'Work 2' }))
     expect(ok).toBe(false)
     expect(useSettingsStore.getState().notice?.text).toBe(
-      '「Work 2」已在其他设备上或配置文件里删除，刚才的改动没有保存。',
+      '「Work 2」已在其他设备或配置文件中被删除，刚才的改动未保存。',
     )
     expect(ids()).toEqual([])
     expect(h.state.snap.settings.providers).toEqual([])
@@ -91,7 +91,7 @@ describe('服务的写入', () => {
       throw { code: 'io', message: 'errors.ipc.io', llm: null }
     })
     expect(await saveProvider(provider('a', { name: 'x' }))).toBe(false)
-    expect(useSettingsStore.getState().notice?.text).toMatch(/^没能保存/)
+    expect(useSettingsStore.getState().notice?.text).toMatch(/^保存失败：/)
   })
 
   it('删除前丢掉排队的改动：不会再发出', async () => {

@@ -84,7 +84,7 @@ describe('编辑器', () => {
     expect(within(editor).queryByTestId('provider-fetch-models')).toBeNull()
     expect(within(editor).getByTestId('paddle-url-kind')).toHaveAttribute('data-kind', 'jobs')
     expect(editor).toHaveTextContent('访问令牌')
-    expect(within(editor).getByTestId('paddle-token-risk')).toHaveTextContent('不要分享给他人')
+    expect(within(editor).getByTestId('paddle-token-risk')).toHaveTextContent('请勿分享给他人')
     expect(within(editor).getByTestId('paddle-token-risk')).toHaveTextContent('端到端加密')
     // 改成公网的 http 地址：地址下方即时提示要用 https
     fireEvent.change(within(editor).getByTestId('provider-base-url'), {

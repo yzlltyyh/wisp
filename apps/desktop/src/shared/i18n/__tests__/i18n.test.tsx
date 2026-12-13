@@ -170,7 +170,7 @@ describe('运行时', () => {
     expect(tKey('errors.hint.nope')).toBeNull()
     expect(tKey('errors.hint.nope', undefined, '兜底')).toBe('兜底')
     setLang('en-US')
-    expect(tKey('errors.hint.try_v1')).toBe('Try adding or removing /v1 in the endpoint')
+    expect(tKey('errors.hint.try_v1')).toBe('Try adding or removing /v1 in the Base URL')
   })
 
   it('运行期 key：给了 fallback 而参数没给全（文案里还剩占位符）时同样返回 fallback，不把「{action}」显示出来', () => {

@@ -1,20 +1,20 @@
 name: 问题报告 / Bug report
-description: Wisp 的行为与预期不符、崩溃或无法使用 / Something doesn't work as expected
+description: 功能异常、崩溃或无法正常使用 / Report a crash or unexpected behavior
 labels: ['bug']
 body:
   - type: markdown
     attributes:
       value: |
-        感谢反馈！提交前请先搜索[已有的 issue](https://github.com/yzlltyyh/wisp/issues)，并看一下 README 的[已知限制](https://github.com/yzlltyyh/wisp#已知限制)。
-        Thanks for reporting! Please search [existing issues](https://github.com/yzlltyyh/wisp/issues) and check the [known limitations](https://github.com/yzlltyyh/wisp/blob/main/README.en.md#known-limitations) first.
+        提交前，请先搜索[已有的 issue](https://github.com/yzlltyyh/wisp/issues)，并核对 README 的[已知限制](https://github.com/yzlltyyh/wisp#已知限制)。
+        Before submitting, please search [existing issues](https://github.com/yzlltyyh/wisp/issues) and check the [known limitations](https://github.com/yzlltyyh/wisp/blob/main/README.en.md#known-limitations).
 
-        **不要贴出 API Key**；截图里出现 Key、个人信息或剪贴板内容时请先遮掉。安全问题请按 [SECURITY.md](https://github.com/yzlltyyh/wisp/blob/main/SECURITY.md) 私下报告。
-        **Never post your API key.** Blur keys, personal data, and clipboard contents in screenshots. Report security issues privately as described in [SECURITY.md](https://github.com/yzlltyyh/wisp/blob/main/SECURITY.md).
+        **请勿贴出 API Key 或密码**；截图里如有 Key、个人信息或剪贴板内容，请先遮挡。安全漏洞请按 [SECURITY.md](https://github.com/yzlltyyh/wisp/blob/main/SECURITY.md) 私下报告，不要公开提交。
+        **Never include API keys or passwords.** Blur keys, personal info, and clipboard contents in screenshots. Report security issues privately—see [SECURITY.md](https://github.com/yzlltyyh/wisp/blob/main/SECURITY.md).
   - type: input
     id: version
     attributes:
       label: Wisp 版本 / Wisp version
-      description: 「设置 → 关于」/ Settings → About
+      description: 在「设置 → 关于」查看 / Find this in Settings → About
       placeholder: '0.2.0'
     validations:
       required: true
@@ -33,7 +33,7 @@ body:
     id: os
     attributes:
       label: 系统版本 / OS version
-      description: 例如 macOS 15.5、Windows 11 24H2、Ubuntu 24.04 on Xorg（Linux 请注明桌面环境与安装方式：deb / rpm / AppImage）/ e.g. macOS 15.5, Windows 11 24H2, Ubuntu 24.04 on Xorg (on Linux, include the desktop and package type)
+      description: 例如 macOS 15.5、Windows 11 24H2、Ubuntu 24.04 on Xorg；Linux 请注明桌面环境与安装方式（deb / rpm / AppImage）/ e.g., macOS 15.5, Windows 11 24H2, Ubuntu 24.04 on Xorg (on Linux, include desktop environment and package format)
     validations:
       required: true
   - type: dropdown
@@ -55,8 +55,8 @@ body:
   - type: input
     id: provider
     attributes:
-      label: 模型服务与模型（与模型相关时）/ Provider and model (if relevant)
-      description: 协议与服务，例如「OpenAI Chat Completions · DeepSeek · deepseek-chat」；不要填写 Key / Protocol and service; no keys
+      label: 模型与服务（如与模型相关）/ Model service and model (if relevant)
+      description: 协议、服务与模型名，例如「OpenAI Chat Completions · DeepSeek · deepseek-chat」；不要填 API Key / Protocol, service, and model name (e.g., OpenAI Chat Completions · DeepSeek · deepseek-chat). Do not include API keys.
   - type: textarea
     id: steps
     attributes:
@@ -77,7 +77,7 @@ body:
     id: actual
     attributes:
       label: 实际的结果 / Actual behavior
-      description: 能附截图或录屏更好 / Screenshots or a screen recording help a lot
+      description: 如有截图或录屏，直接拖到这里会更容易排查 / Screenshots or a short screen recording make this much easier to diagnose
     validations:
       required: true
   - type: textarea
@@ -85,10 +85,10 @@ body:
     attributes:
       label: 诊断包 / Diagnostics
       description: |
-        「设置 → 关于 → 诊断信息 → 导出诊断包」，把 zip 拖到这里。诊断包只含脱敏后的日志与设置、版本与系统信息，不含 API Key 与任何原文、译文、剪贴板内容（导出前可以解压检查）。复现前可以把「设置 → 通用 → 高级 → 日志级别」临时调到「调试」。
-        Settings → About → Diagnostics → Export diagnostics, then drag the zip here. It contains redacted logs and settings plus version and system info, but no API keys and none of your text or clipboard contents. Setting the log level to Debug before reproducing gives more detail.
+        在「设置 → 关于 → 诊断信息」点击「导出诊断包」，把生成的 zip 拖到这里。排查前可先把「设置 → 通用 → 高级 → 日志级别」临时调到「调试」再复现一次。诊断包仅包含脱敏后的日志、设置、版本与系统信息，不含 API Key 及任何原文、译文或剪贴板内容（上传前也可先解压检查）。
+        Go to Settings → About → Diagnostics → Export diagnostics and drop the zip file here. For more detail, temporarily set the log level to Debug before reproducing. The bundle contains redacted logs, settings, version, and system info only—no API keys, text, or clipboard contents (you can unzip and inspect it first).
   - type: textarea
     id: extra
     attributes:
       label: 其他信息 / Additional context
-      description: 只在特定应用里出现？更新之后才出现？多显示器、缩放比例、输入法等 / Only in certain apps? After an update? Multiple displays, scaling, input methods, etc.
+      description: 例如：仅在特定应用里触发、更新后才出现、多显示器或缩放比例、特定输入法等 / e.g., only happens in specific apps, started after an update, multi-monitor scaling, or input methods

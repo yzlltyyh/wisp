@@ -28,7 +28,7 @@
   },
   "chip": {
     "label": "{kind}：{value}",
-    "tip": "单击粘贴，{alt} 单击只复制",
+    "tip": "单击粘贴，{alt} 单击仅复制",
     "more": "+{n}"
   },
   "a11y": {

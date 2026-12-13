@@ -26,8 +26,8 @@
   },
   "mode_hint": {
     "lines": "逐行，保留换行与缩进",
-    "paragraphs": "合并段内断行",
-    "markdown": "标题、列表、表格"
+    "paragraphs": "合并段内换行",
+    "markdown": "保留标题、列表和表格"
   },
   "menu": {
     "modes": "识别模式",
@@ -39,7 +39,7 @@
     "history": "识别历史…",
     "offline": "离线模型",
     "cloud": "视觉模型",
-    "mode_unsupported": "{model} 只识别文字，不支持结构化"
+    "mode_unsupported": "{model} 不支持结构化模式"
   },
   "action": {
     "recognize_again": "重新识别",
@@ -52,12 +52,12 @@
   },
   "empty": {
     "no_text": "未检测到文字",
-    "no_text_detail": "可以切换识别模式或模型后再试一次。",
-    "no_result": "没有产出识别结果",
+    "no_text_detail": "可以切换识别模式或模型后再试。",
+    "no_result": "未能生成识别结果",
     "no_result_detail": "可以切换模型，或调高输出上限。"
   },
   "confirm": {
-    "overwrite": "重新识别会覆盖你的修改",
+    "overwrite": "重新识别将覆盖当前修改",
     "overwrite_action": "仍然识别"
   },
   "layout": {
@@ -65,22 +65,22 @@
     "keep": "原样",
     "hint": {
       "keep": "保留识别出的换行与空行",
-      "remove_blank_lines": "段落之间不再空行",
-      "reflow": "把 PDF 里的硬换行连成段落",
-      "join_lines": "适合搜索框与字幕"
+      "remove_blank_lines": "去掉段落之间的空行",
+      "reflow": "将 PDF 等文档中的断行合并为段落",
+      "join_lines": "连成一行，适合搜索框与字幕"
     },
     "unavailable": {
-      "remove_blank_lines": "文字里没有空行",
-      "reflow": "没有可以合并的段内换行",
-      "join_lines": "文字只有一行"
+      "remove_blank_lines": "文本中没有空行",
+      "reflow": "没有可合并的段内换行",
+      "join_lines": "文本只有一行"
     },
     "menu": "排版方式",
     "edited": "文字已修改",
     "discard": "放弃修改，恢复识别结果",
-    "discard_confirm": "放弃修改会恢复为识别结果",
+    "discard_confirm": "放弃修改将恢复为原始识别结果",
     "discard_action": "放弃修改",
     "switched": "已切换为「{name}」",
-    "switched_copied": "已切换为「{name}」，已复制"
+    "switched_copied": "已切换为「{name}」并已复制"
   },
   "translation": {
     "stale": "原文已修改",
@@ -88,12 +88,12 @@
     "transcribing": "正在识别原文…"
   },
   "hint": {
-    "retrigger": "在系统设置里打开开关后，点「重新启动 Wisp」，之后按 {key} 截图。",
-    "retrigger_plain": "在系统设置里打开开关后，点「重新启动 Wisp」，之后重新截图即可。",
-    "capture_backend_short": "可能被其他截图工具占用，或显示器刚刚变化。"
+    "retrigger": "在系统设置中打开开关后，点「重新启动 Wisp」，然后按 {key} 截图。",
+    "retrigger_plain": "在系统设置中打开开关后，点「重新启动 Wisp」，然后重新截图。",
+    "capture_backend_short": "可能被其他截图工具占用，或显示器配置刚刚变化。"
   },
   "wait": {
-    "queued_slow": "PP-StructureV3 通常较慢，服务繁忙时要等几十秒"
+    "queued_slow": "PP-StructureV3 处理通常较慢，服务繁忙时可能需要等待几十秒"
   },
   "preview": {
     "show_source": "显示 Markdown 源码",

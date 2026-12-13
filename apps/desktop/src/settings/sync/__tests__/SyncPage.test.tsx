@@ -139,15 +139,13 @@ describe('未连接与连接子视图', () => {
     expect(page).toHaveTextContent('你自己的 WebDAV 存储')
     await openConnect(h, emptyServer)
     expect(screen.getByTestId('sync-connect')).toBeDisabled()
-    expect(screen.getByTestId('sync-connect-note')).toHaveTextContent('测试连接通过后才能连接')
+    expect(screen.getByTestId('sync-connect-note')).toHaveTextContent('请先通过连接测试')
 
     // http 的公网地址：立即就地提示，测试按钮不可用
     const url = screen.getByTestId('sync-url')
     await userEvent.clear(url)
     await userEvent.type(url, 'http://dav.example.com/dav/')
-    expect(await screen.findByTestId('sync-url-issue')).toHaveTextContent(
-      '只有局域网地址可以用 http',
-    )
+    expect(await screen.findByTestId('sync-url-issue')).toHaveTextContent('仅局域网地址可使用 http')
     expect(screen.getByTestId('sync-test')).toBeDisabled()
     // 局域网的 http 可以
     await userEvent.clear(url)
@@ -180,7 +178,7 @@ describe('未连接与连接子视图', () => {
     const section = await screen.findByTestId('sync-pass-section')
     expect(section).toHaveTextContent('设置同步密码')
     expect(section).toHaveTextContent('忘记同步密码将无法读取服务器上的数据')
-    expect(section).toHaveTextContent('系统可能会请求访问钥匙串')
+    expect(section).toHaveTextContent('macOS 可能会请求访问钥匙串')
 
     // 太短
     const pass = screen.getByTestId('sync-pass')
@@ -196,7 +194,7 @@ describe('未连接与连接子视图', () => {
     const accent = String.fromCodePoint(0x301)
     await userEvent.type(pass, `cafe${accent}-sync-pass-1`)
     await userEvent.type(screen.getByTestId('sync-pass-confirm'), 'something-else-1')
-    expect(screen.getByTestId('sync-pass-mismatch')).toHaveTextContent('两次输入的不一致')
+    expect(screen.getByTestId('sync-pass-mismatch')).toHaveTextContent('两次输入的密码不一致')
     expect(h.callsOf('sync_connect')).toHaveLength(0)
 
     // 生成一个：两栏都填好、显示明文
@@ -205,7 +203,7 @@ describe('未连接与连接子视图', () => {
       expect(screen.getByTestId('sync-pass')).toHaveValue('ABCD-EFGH-IJKL-MNOP-QRST-UVWX'),
     )
     expect(screen.getByTestId('sync-pass')).toHaveAttribute('type', 'text')
-    expect(screen.getByTestId('sync-pass-generated')).toHaveTextContent('先把它存进密码管理器')
+    expect(screen.getByTestId('sync-pass-generated')).toHaveTextContent('请先保存到密码管理器')
 
     // 改回自己的（分解形式的 é），确认后连接：交给 Rust 的是 NFC
     await userEvent.clear(screen.getByTestId('sync-pass'))
@@ -241,7 +239,7 @@ describe('未连接与连接子视图', () => {
     )
     const section = await screen.findByTestId('sync-pass-section')
     expect(section).toHaveTextContent('输入同步密码')
-    expect(section).toHaveTextContent('服务器上已有的设置优先')
+    expect(section).toHaveTextContent('服务器已有的设置优先')
 
     h.handle('sync_connect', () => {
       throw ipcError('conflict', 'errors.sync.passphrase')
@@ -255,7 +253,7 @@ describe('未连接与连接子视图', () => {
     h.handle('sync_probe', () => emptyServer)
     await userEvent.click(screen.getByTestId('sync-forgot'))
     const confirm = await screen.findByTestId('sync-forgot-confirm')
-    expect(confirm).toHaveTextContent('其他设备都会停止同步')
+    expect(confirm).toHaveTextContent('所有设备都会停止同步')
     await userEvent.click(within(confirm).getByTestId('sync-forgot-ok'))
     await waitFor(() => expect(h.callsOf('sync_reset_remote')).toHaveLength(1))
     expect(h.callsOf('sync_reset_remote')[0]).toEqual({
@@ -308,7 +306,7 @@ describe('未连接与连接子视图', () => {
     await openConnect(h, withData(true))
     await userEvent.click(screen.getByTestId('sync-test'))
     const section = await screen.findByTestId('sync-pass-section')
-    expect(section).toHaveTextContent('本机尚未上传的改动会继续同步')
+    expect(section).toHaveTextContent('本机尚未上传的改动会接着上传')
     expect(screen.getByTestId('sync-connect')).toHaveTextContent('重新连接')
 
     await userEvent.type(screen.getByTestId('sync-username'), 'x')
@@ -380,7 +378,7 @@ describe('已连接', () => {
     )
     await waitFor(() =>
       expect(screen.getByTestId('sync-status-line')).toHaveTextContent(
-        '暂时无法连接，稍后自动重试',
+        '暂时无法连接，稍后将自动重试',
       ),
     )
     expect(screen.getByTestId('sync-status-line')).toHaveAttribute('data-tone', 'warning')
@@ -530,7 +528,7 @@ describe('已连接', () => {
     // 关闭剪贴板历史：说明服务器上的记录会被移除
     await userEvent.click(screen.getByTestId('sync-content-clipboard-switch'))
     expect(await screen.findByTestId('sync-content-clipboard')).toHaveTextContent(
-      '本机上传过的记录会从服务器上移除',
+      '本机上传过的记录会从服务器移除',
     )
     expect(screen.getByTestId('sync-local-note')).toHaveTextContent('快捷键按系统分别同步')
     expect(useSettingsStore.getState().notice).toBeNull()
@@ -572,7 +570,7 @@ describe('已连接', () => {
     // 实时同步关着：子选项禁用并说明依赖
     expect(clip()).toBeDisabled()
     expect(screen.getByTestId('sync-realtime-clipboard')).toHaveTextContent(
-      '需要先打开「实时同步」',
+      '需要先开启「实时同步」',
     )
 
     await userEvent.click(realtime())
@@ -609,10 +607,10 @@ describe('已连接', () => {
     const row = () => screen.getByTestId('sync-realtime')
     expect(row()).toHaveTextContent('正在实时同步')
     const states: Array<[SyncStatus['realtime'], string]> = [
-      ['paused', '离开电脑、锁屏或省电模式时暂停'],
+      ['paused', '离开电脑、锁屏或开启省电模式时已暂停'],
       ['slowed', '已放慢'],
-      ['unsupported', '这个服务器不支持实时检查'],
-      ['off', '下一次同步成功后开始'],
+      ['unsupported', '此服务器不支持实时检查'],
+      ['off', '将在下次同步成功后启动'],
     ]
     for (const [realtime, text] of states) {
       act(() => h.emit('sync:status', { ...idle, last_ok_ms: Date.now(), realtime }))
@@ -659,7 +657,7 @@ describe('已连接', () => {
     expect(realtime()).not.toBeChecked()
     expect(clip()).toBeDisabled()
     expect(clip()).not.toBeChecked()
-    expect(screen.getByTestId('sync-realtime')).toHaveTextContent('需要先打开「自动同步」')
+    expect(screen.getByTestId('sync-realtime')).toHaveTextContent('需要先开启「自动同步」')
     expect(screen.queryByTestId('sync-realtime-quota')).toBeNull()
     // 用户的选择保留在设置里，条件满足后恢复
     await userEvent.click(screen.getByTestId('sync-auto-switch'))
@@ -671,11 +669,15 @@ describe('已连接', () => {
     await waitFor(() => expect(h.callsOf('settings_patch')).toHaveLength(3))
     expect(realtime()).toBeEnabled()
     expect(clip()).toBeDisabled()
-    expect(screen.getByTestId('sync-realtime-clipboard')).toHaveTextContent('需要同步剪贴板历史')
+    expect(screen.getByTestId('sync-realtime-clipboard')).toHaveTextContent(
+      '需要先勾选同步剪贴板历史',
+    )
     await userEvent.click(screen.getByTestId('sync-content-ocr_history-switch'))
     await waitFor(() => expect(h.callsOf('settings_patch')).toHaveLength(4))
     expect(realtime()).toBeDisabled()
-    expect(screen.getByTestId('sync-realtime')).toHaveTextContent('需要同步剪贴板历史或识别历史')
+    expect(screen.getByTestId('sync-realtime')).toHaveTextContent(
+      '需要先勾选同步剪贴板历史或识别历史',
+    )
     // 每一次都只写自己那一项
     expect(h.callsOf('settings_patch').map((c) => c.patch)).toEqual([
       { sync: { auto: false } },
@@ -748,7 +750,7 @@ describe('已连接', () => {
     await screen.findByTestId('sync-connected')
     await userEvent.click(screen.getByTestId('sync-disconnect'))
     const confirm = await screen.findByTestId('sync-disconnect-confirm')
-    expect(confirm).toHaveTextContent('本机还有改动没有上传')
+    expect(confirm).toHaveTextContent('本机还有未上传的改动')
     await userEvent.click(within(confirm).getByTestId('sync-disconnect-ok'))
     await waitFor(() => expect(h.callsOf('sync_disconnect')).toHaveLength(1))
     expect(await screen.findByTestId('sync-not-connected')).toBeInTheDocument()

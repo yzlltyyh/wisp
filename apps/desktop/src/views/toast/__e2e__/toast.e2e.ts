@@ -1,7 +1,7 @@
 /**
  * toast 视图的浏览器级用例：折行与高度只有真实引擎排得出来（jsdom 不排版）。
  * - 连续粘贴进度放在屏幕角落，Rust 给的卡片高度上限很小（placement::NOTICE_MAX_HEIGHT = 88）；第一条之后的进度只有一行，
- *   但这一次有说明（留到下一次 / 粘贴键不对）时说明必须完整显示：标题 + 至多两行说明放得进上限，不被截掉。
+ *   但这一次有说明（留待下次粘贴 / 粘贴键不对）时说明必须完整显示：标题 + 至多两行说明放得进上限，不被截掉。
  * 运行方式见 apps/desktop/playwright.config.ts。
  */
 import { expect, test, type Page } from '@playwright/test'
@@ -38,12 +38,12 @@ const CASES = [
   {
     scenario: 'clipboard.queue-kept',
     os: 'macos',
-    note: { zh: '留到下一次', en: 'stays for next paste' },
+    note: { zh: '留待下次粘贴', en: 'kept for next paste' },
   },
   {
     scenario: 'clipboard.queue-kept',
     os: 'windows',
-    note: { zh: '留到下一次', en: 'stays for next paste' },
+    note: { zh: '留待下次粘贴', en: 'kept for next paste' },
   },
   // 粘贴键不对：说明里带前台应用自己的粘贴键，是最长的一种说明
   {

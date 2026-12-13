@@ -1021,7 +1021,11 @@ function ConfirmDock({ t, store, runner }: { t: TFunction; store: ClipStore; run
             </span>
           </span>
         }
-        confirmLabel={t('clipboard.confirm.clear_action')}
+        confirmLabel={
+          clear?.keepPinned === false
+            ? t('clipboard.confirm.clear_all')
+            : t('clipboard.confirm.clear_action')
+        }
         onConfirm={() => runner.run('clear_confirm', runner.ctx('button'))}
         onCancel={cancel}
         data-testid="clip-confirm-clear"

@@ -189,17 +189,17 @@ export function releaseBody({
   const parts = []
   if (test) {
     parts.push(
-      '> [!CAUTION]\n> 这是 CI 手动触发生成的**测试草稿**（不对应任何 git tag），只用于验证发布流水线，验证后请删除，不要发布。',
+      '> [!CAUTION]\n> 这是 CI 手动生成的**测试草稿**（不对应任何 git tag），仅用于验证发布流程。验证完成后请删除草稿，不要发布。',
     )
   }
   if (!updater) {
     parts.push(
-      '> [!WARNING]\n> 本次构建未配置 `TAURI_SIGNING_PRIVATE_KEY`：没有更新器签名与 `latest.json`，已安装的版本**不会**自动更新到此版本，请手动下载安装。',
+      '> [!WARNING]\n> 本次构建未配置 `TAURI_SIGNING_PRIVATE_KEY`，不含更新器签名与 `latest.json`。已安装的 Wisp **不会**自动更新到此版本，请手动下载安装。',
     )
   }
   if (isPrivate) {
     parts.push(
-      '> [!NOTE]\n> 仓库目前是私有的：下载链接需要用有访问权限的 GitHub 账号登录后才能打开；已安装的 Wisp 也读不到更新清单，**应用内的自动更新不可用**，新版本请回到 Release 页面手动下载安装（可以在「设置 → 通用 → 检查更新」中选「关闭」）。',
+      '> [!NOTE]\n> 当前仓库为私有状态：需登录有访问权限的 GitHub 账号才能下载安装包。同时，已安装的 Wisp 无法读取更新清单，**应用内自动更新暂不可用**，请到 Releases 页面手动下载新版本（可在「设置 → 通用 → 检查更新」中关闭自动检查）。',
     )
   }
   // git-cliff 在没有面向用户的提交时只输出版本标题
@@ -217,30 +217,34 @@ export function releaseBody({
       '',
       '| 平台 | 安装包 | 系统要求 |',
       '| --- | --- | --- |',
-      `| macOS · Apple Silicon | ${link('dmg')} | macOS 14 Sonoma 或更新 |`,
-      `| Windows · x64 | ${link('nsis')} | Windows 10 / 11；缺少 WebView2 运行时时安装程序会自动下载 |`,
-      `| Linux x64 · Debian / Ubuntu | ${link('deb')} | Ubuntu 22.04 / 24.04（选 Ubuntu on Xorg）、Debian 12+，或其他提供 X11 会话的发行版 |`,
-      `| Linux x64 · Fedora | ${link('rpm')} | Fedora；完整功能需要 X11 桌面（Xfce、MATE、Cinnamon 等）；RHEL 系需先启用 EPEL（未验证） |`,
-      `| Linux x64 · 其他发行版 | ${link('appimage')} | glibc 2.35+、FUSE 2，免安装，\`chmod +x\` 后运行；完整功能同样需要 X11 会话 |`,
+      `| macOS · Apple Silicon | ${link('dmg')} | macOS 14 Sonoma 及以上 |`,
+      `| Windows · x64 | ${link('nsis')} | Windows 10 / 11（缺少 WebView2 运行时会自动下载） |`,
+      `| Linux x64 · Debian / Ubuntu | ${link('deb')} | Ubuntu 22.04 / 24.04（需选 Ubuntu on Xorg）、Debian 12+ 等提供 X11 会话的发行版 |`,
+      `| Linux x64 · Fedora | ${link('rpm')} | Fedora（完整功能需 X11 桌面，如 Xfce、MATE、Cinnamon）；RHEL 系需先启用 EPEL（未验证） |`,
+      `| Linux x64 · 其他发行版 | ${link('appimage')} | glibc 2.35+、FUSE 2；免安装，\`chmod +x\` 后直接运行（完整功能同样需要 X11 会话） |`,
       '',
-      '只提供以上三种平台架构：不提供 Intel Mac、Windows ARM64 与 universal 包。rpm 的依赖用的是 Fedora 的包名，openSUSE 等包名不同的发行版请用 AppImage。',
+      '当前仅支持上述架构，不提供 Intel Mac、Windows ARM64 与 universal 包。rpm 依赖按 Fedora 包名声明，openSUSE 等包名不同的发行版请改用 AppImage。',
     ].join('\n'),
   )
   // 钥匙串：ad-hoc 时更新后第一次读 Key 要输入登录密码（本机更新演练 updater-rehearsal.sh 实测）；
   // 自签证书下是否还会询问没有实测，所以只承诺 TCC 授权保持有效
   const mac = macCert
-    ? '使用固定的自签名证书签名，更新版本后已授予的这两项权限保持有效；从 ad-hoc 签名的旧版本（0.1.1 及更早）更新过来时需要最后一次重新授予（托盘会提示）。读取 API Key 时钥匙串仍可能要求输入登录密码，输入后选「始终允许」。'
-    : '没有固定的签名身份，**每次更新版本后 macOS 都会把它当作新应用**：需要重新授予这两项权限（托盘会提示）；读取 API Key 时钥匙串会要求输入登录密码，然后选「始终允许」。'
+    ? '本版本采用固定的自签名证书，更新后这两项权限仍然有效；若从 ad-hoc 签名的旧版本（0.1.1 及更早）升级，需完成最后一次重新授予（托盘会提示）。读取 API Key 时，钥匙串仍可能要求输入登录密码，输入后选「始终允许」。'
+    : '本版本未配置固定签名身份，**每次更新版本后 macOS 都会视其为新应用**：需重新授予上述两项权限（托盘会提示）；首次读取 API Key 时，钥匙串会要求输入登录密码，然后选「始终允许」。'
   const docs = `https://github.com/${repo}/blob/${ref}`
   parts.push(
     [
       '### 首次打开',
       '',
-      `- **macOS**：应用未经 Apple 公证。先把 ${PRODUCT} 拖进「应用程序」文件夹；第一次打开被拦下后，到「系统设置 → 隐私与安全性」底部点「仍要打开」，或在终端执行 \`xattr -dr com.apple.quarantine /Applications/${PRODUCT}.app\`。划词与自动粘贴需要「辅助功能」权限，截图 OCR 需要「屏幕录制」权限（授权后重新启动 ${PRODUCT}），首次启动的引导会带你完成。${mac}`,
-      '- **Windows**：安装包未签名，SmartScreen 提示「已保护你的电脑」时点「更多信息 → 仍要运行」。安装到当前用户，不需要管理员权限。',
-      '- **Linux**：**完整功能需要 X11 会话**——Ubuntu 22.04 / 24.04 在登录界面选「Ubuntu on Xorg」，或者使用 Xfce、MATE、Cinnamon 等仍以 X11 为默认会话的桌面（Xubuntu、Ubuntu MATE、Linux Mint 等）。Ubuntu 25.10 起（包括 26.04 LTS）与 Fedora 43 起的默认 GNOME 已经没有 Xorg 会话，Kubuntu 26.04 与 Fedora KDE 默认也只装 Wayland 会话：在 Wayland 下全局快捷键、取词、截图与剪贴板记录都不可用，主要只剩输入翻译（经托盘或 `--trigger` 打开）。GNOME 需要 AppIndicator 扩展才能显示托盘图标；保存 API Key 需要 Secret Service（GNOME Keyring 或 KWallet）。',
+      '- **macOS**：',
+      `  - **安装与放行**：应用未经 Apple 公证。先将 ${PRODUCT} 拖入「应用程序」文件夹；首次打开若被拦截，请到「系统设置 → 隐私与安全性」底部点击「仍要打开」，或在终端运行 \`xattr -dr com.apple.quarantine /Applications/${PRODUCT}.app\`。`,
+      `  - **权限与更新**：划词翻译与自动粘贴需要「辅助功能」权限，截图 OCR 需要「屏幕录制」权限（授权后需重启 ${PRODUCT}），首次启动引导会逐步协助完成。${mac}`,
+      '- **Windows**：安装包未签名，遇到 SmartScreen 提示「已保护你的电脑」时，点击「更多信息 → 仍要运行」。程序默认安装到当前用户目录，无需管理员权限。',
+      '- **Linux**：',
+      '  - **会话要求**：**完整功能需要 X11 会话**。Ubuntu 22.04 / 24.04 可在登录界面选择「Ubuntu on Xorg」，也可使用默认 X11 的桌面环境（如 Xfce、MATE、Cinnamon，常见于 Xubuntu、Ubuntu MATE、Linux Mint 等）。Ubuntu 25.10 起（含 26.04 LTS）与 Fedora 43 起的默认 GNOME 已移除 Xorg 会话，Kubuntu 26.04 与 Fedora KDE 默认也仅安装 Wayland 会话；在 Wayland 下，全局快捷键、取词、截图与剪贴板记录均不可用，主要可用的是输入翻译（经托盘或 `--trigger` 打开）。',
+      '  - **托盘与凭据**：GNOME 需安装 AppIndicator 扩展才能显示托盘图标；保存 API Key 需系统提供 Secret Service（如 GNOME Keyring 或 KWallet）。',
       '',
-      `安装、权限与接入模型的完整说明见 [README](${docs}/README.md#安装)，日常使用见[使用说明](${docs}/docs/user-guide.md)。`,
+      `完整安装步骤、权限配置与模型接入见 [README](${docs}/README.md#安装)，日常用法与排错见[使用说明](${docs}/docs/user-guide.md)。`,
     ].join('\n'),
   )
   parts.push(

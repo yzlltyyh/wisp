@@ -10,7 +10,7 @@
  * - 新建的服务与已有的重名时自动加编号（「DeepSeek 2」）；
  * - 写入按 id 只写一个服务（providers/persist.ts）：编辑用 `provider_save`、添加用 `provider_add`，不再整体替换 providers
  *   数组，别处（其他设备、手改配置文件）对其他服务的改动不会被窗口里的旧数组盖掉；
- * - 选模板：16 个模板分组展示；选中后 `provider_new` 生成草稿（尚未保存）；
+ * - 选模板：服务模板分组展示；选中后 `provider_new` 生成草稿（尚未保存）；
  * - 编辑器：见 providers/ProviderEditor。
  * 深链锚点：`provider:<id>` 打开某个服务，`new-provider` 打开选模板。
  */
@@ -43,13 +43,13 @@ import { addProvider, queueProviderSave } from '../providers/persist'
 import { ProviderEditor } from '../providers/ProviderEditor'
 import { FeaturedCards } from '../providers/TemplateCard'
 import { TemplatePicker } from '../providers/TemplatePicker'
-import { loadTemplates } from '../providers/templates'
+import { useTemplates } from '../providers/templates'
 
 type View =
   | { kind: 'list' }
   | { kind: 'pick' }
   | { kind: 'edit'; id: string }
-  | { kind: 'new'; draft: Provider; template: ProviderTemplate }
+  | { kind: 'new'; draft: Provider; template: ProviderTemplate; from: 'list' | 'pick' }
 
 const DEPTH: Record<View['kind'], number> = { list: 0, pick: 1, edit: 1, new: 2 }
 
@@ -70,16 +70,10 @@ export default function ProvidersPage() {
   const reduced = useReducedMotionPref()
   const [view, setView] = useState<View>({ kind: 'list' })
   const [dir, setDir] = useState<1 | -1>(1)
-  const [templates, setTemplates] = useState<ProviderTemplate[] | null>(null)
+  const { templates, retry } = useTemplates()
   const [creating, setCreating] = useState<string | null>(null)
   const key = viewKey(view)
   const sub = useSubviewNav(key)
-
-  useEffect(() => {
-    void loadTemplates()
-      .then(setTemplates)
-      .catch(() => setTemplates([]))
-  }, [])
 
   const go = (next: View, returnTo: string | null = null) => {
     if (viewKey(next) !== key) sub.leave(returnTo)
@@ -107,13 +101,14 @@ export default function ProvidersPage() {
 
   if (!settings) return null
 
-  const pick = async (tpl: ProviderTemplate) => {
+  const pick = async (tpl: ProviderTemplate, from: 'list' | 'pick') => {
     setCreating(tpl.id)
     try {
       const fresh = localizedDraft(await api.providerNew(tpl.id), tpl)
       // 与已有的服务重名时加编号，列表里不会出现两行一模一样的「DeepSeek / api.deepseek.com」
       const draft = { ...fresh, name: uniqueName(fresh.name, settings.providers) }
-      go({ kind: 'new', draft, template: tpl })
+      const source = from === 'pick' ? `template-${tpl.id}` : `card-${tpl.id}`
+      go({ kind: 'new', draft, template: tpl, from }, source)
     } catch (error) {
       notify(ipcErrorText(error, 'provider_new'), 'danger')
     } finally {
@@ -131,7 +126,8 @@ export default function ProvidersPage() {
       <TemplatePicker
         templates={templates}
         busyId={creating}
-        onPick={(tpl) => void pick(tpl)}
+        onPick={(tpl) => void pick(tpl, 'pick')}
+        onRetry={retry}
         onBack={() => go({ kind: 'list' })}
       />
     )
@@ -143,21 +139,23 @@ export default function ProvidersPage() {
         template={view.template}
         isNew
         onChange={(next) => setView({ ...view, draft: next })}
-        onBack={() => go({ kind: 'pick' })}
+        onBack={() => go({ kind: view.from })}
         onAdd={async () => {
           const current = currentSettings()
           if (!current) return false
           // 默认翻译模型优先用测试连接探测成功的那个（列表第一项常是嵌入模型）
           const defaults = fillDefaults(current, draft, probedModel(draft))
           if (!(await addProvider(draft))) return false
-          // 默认模型只写 defaults 这一组（服务已经加上了；这一步失败时已提示，服务照样保留）
-          if (defaults) await patchSettings({ defaults })
-          notify(
-            defaults
-              ? t('settings.providers.added_with_defaults', { name: providerName(draft) })
-              : t('settings.providers.added', { name: providerName(draft) }),
-            'success',
-          )
+          // 服务已保存。即使默认模型写入失败也要退出新建状态，但不要用成功消息覆盖错误。
+          const name = providerName(draft)
+          if (!defaults) notify(t('settings.providers.added', { name }), 'success')
+          else if (
+            await patchSettings({ defaults }, () => {
+              notify(t('settings.providers.added_defaults_failed', { name }), 'danger')
+            })
+          ) {
+            notify(t('settings.providers.added_with_defaults', { name }), 'success')
+          }
           return true
         }}
         // 同一个编辑器原地变成已保存的服务（同一个 React key）；返回时回到列表
@@ -183,7 +181,8 @@ export default function ProvidersPage() {
         templates={templates}
         onOpen={(id, keyboard) => go({ kind: 'edit', id }, keyboard ? `provider:${id}` : null)}
         onAdd={(keyboard) => go({ kind: 'pick' }, keyboard ? 'provider-add' : null)}
-        onQuickAdd={(tpl) => void pick(tpl)}
+        onQuickAdd={(tpl) => void pick(tpl, 'list')}
+        onRetry={retry}
         creating={creating}
       />
     )
@@ -210,6 +209,7 @@ function ProviderList({
   onOpen,
   onAdd,
   onQuickAdd,
+  onRetry,
   creating,
 }: {
   providers: readonly Provider[]
@@ -217,10 +217,12 @@ function ProviderList({
   onOpen: (id: string, keyboard: boolean) => void
   onAdd: (keyboard: boolean) => void
   onQuickAdd: (tpl: ProviderTemplate) => void
+  onRetry: () => void
   creating: string | null
 }) {
   const t = useT()
   const runtime = useRuntime()
+  const nav = useSettingsNav()
   useTestRunsVersion()
   return (
     <Page title={t('settings.nav.providers')} description={t('settings.providers.description')}>
@@ -271,7 +273,19 @@ function ProviderList({
               busyId={creating}
               onPick={onQuickAdd}
               onOthers={() => onAdd(false)}
+              onRetry={onRetry}
             />
+            <div className="st-empty-actions">
+              <Button
+                variant="ghost"
+                trailingIcon={ChevronRight}
+                disabled={creating !== null}
+                onClick={() => nav.go('offline')}
+                data-testid="providers-offline"
+              >
+                {t('settings.providers.use_offline')}
+              </Button>
+            </div>
           </div>
         ) : (
           providers.map((p) => {

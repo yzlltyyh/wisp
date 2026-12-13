@@ -26,7 +26,7 @@
     "raise_limit": "调高上限"
   },
   "exhausted": {
-    "title": "没有产出译文",
+    "title": "未能生成译文",
     "detail": "可以重新生成、切换模型，或调高输出上限。"
   },
   "more": {
@@ -45,8 +45,8 @@
   "model": {
     "back": "返回",
     "default": "默认模型",
-    "default_hint": "按设置",
-    "none": "还没有可用的模型"
+    "default_hint": "跟随设置",
+    "none": "暂无可用模型"
   },
   "task_title": {
     "polish": "润色",

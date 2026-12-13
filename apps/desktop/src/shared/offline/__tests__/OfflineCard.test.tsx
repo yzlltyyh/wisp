@@ -147,7 +147,7 @@ describe('OfflineCard', () => {
     show()
     fireEvent.click(await screen.findByTestId('offline-card-download'))
     const confirm = await screen.findByTestId('offline-card-confirm')
-    expect(confirm).toHaveTextContent('显卡尚未检测')
+    expect(confirm).toHaveTextContent('尚未检测显卡')
     expect(calls).not.toContain('offline_model_download')
     expect(screen.queryByTestId('offline-card-download')).toBeNull()
     // 取消：回到下载按钮，什么都没发
@@ -162,7 +162,7 @@ describe('OfflineCard', () => {
     snap = withState({ state: 'paused', done: 30, total: 100 }, 0, slow)
     show()
     fireEvent.click(await screen.findByTestId('offline-card-download'))
-    expect(await screen.findByTestId('offline-card-confirm')).toHaveTextContent('只有集成显卡')
+    expect(await screen.findByTestId('offline-card-confirm')).toHaveTextContent('仅有集成显卡')
     fireEvent.click(screen.getByRole('button', { name: '仍要下载' }))
     await waitFor(() => expect(calls.filter((c) => c === 'offline_model_download')).toHaveLength(1))
     // 手动暂停之后再继续：同一个结论，不再确认

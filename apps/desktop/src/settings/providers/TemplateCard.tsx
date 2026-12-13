@@ -10,7 +10,7 @@ import { useT } from '../../shared/i18n/useT'
 import type { ProviderTemplate } from '../../shared/ipc/types'
 import { presets } from '../../shared/motion/presets'
 import { useReducedMotionPref } from '../../shared/motion/useReducedMotionPref'
-import { Icon } from '../../shared/ui'
+import { Banner, Button, Icon, Skeleton } from '../../shared/ui'
 import { ProviderLogo } from './logos'
 import { FEATURED_TEMPLATES, OPENAI_TEMPLATES, templateName } from './model'
 
@@ -40,6 +40,7 @@ export function TemplateCard({
       onClick={onClick}
       disabled={disabled}
       data-loading={loading || undefined}
+      data-nav-id={testId}
       data-testid={testId}
       whileTap={reduced ? undefined : presets.press}
     >
@@ -53,6 +54,19 @@ export function TemplateCard({
   )
 }
 
+export function TemplateLoadError({ onRetry }: { onRetry: () => void }) {
+  const t = useT()
+  return (
+    <Banner
+      tone="warning"
+      data-testid="templates-failed"
+      action={<Button onClick={onRetry}>{t('common.action.retry')}</Button>}
+    >
+      {t('settings.providers.templates_failed')}
+    </Banner>
+  )
+}
+
 /**
  * 4 张卡片：OpenAI（Responses，表单里可切换为 Chat）、Anthropic、Gemini 与「其他服务」。
  * `busyId`：正在生成草稿的模板（显示加载态，其他卡片暂时不可点）
@@ -62,17 +76,21 @@ export function FeaturedCards({
   busyId,
   onPick,
   onOthers,
+  onRetry,
 }: {
   templates: readonly ProviderTemplate[] | null
   busyId: string | null
   onPick: (tpl: ProviderTemplate) => void
   onOthers: () => void
+  onRetry: () => void
 }) {
   const t = useT()
+  if (templates === null) return <Skeleton lines={4} />
+  if (!templates.length) return <TemplateLoadError onRetry={onRetry} />
   return (
     <div className="st-bigcards" data-testid="template-cards">
       {FEATURED_TEMPLATES.map((id) => {
-        const tpl = templates?.find((x) => x.id === id)
+        const tpl = templates.find((x) => x.id === id)
         const title = tpl
           ? OPENAI_TEMPLATES.includes(id)
             ? t('settings.providers.template.openai')

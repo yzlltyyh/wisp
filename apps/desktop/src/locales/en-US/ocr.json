@@ -22,12 +22,12 @@
     "size_physical": "Captured at {width} × {height} pixels",
     "failed": "Recognition failed",
     "edited": "Edited",
-    "partial": "Some regions couldn’t be recognized"
+    "partial": "Some areas couldn’t be recognized"
   },
   "mode_hint": {
-    "lines": "Keeps line breaks",
+    "lines": "Keeps line breaks & indents",
     "paragraphs": "Joins wrapped lines",
-    "markdown": "Headings & tables"
+    "markdown": "Headings, lists & tables"
   },
   "menu": {
     "modes": "Recognition mode",
@@ -39,7 +39,7 @@
     "history": "Recognition history…",
     "offline": "Offline models",
     "cloud": "Vision models",
-    "mode_unsupported": "{model} recognizes plain text only"
+    "mode_unsupported": "{model} doesn’t support structured mode"
   },
   "action": {
     "recognize_again": "Recognize again",
@@ -48,52 +48,52 @@
     "switch_model": "Switch model",
     "switch_mode": "Switch mode",
     "raise_limit": "Raise limit",
-    "paste_back": "Paste into the original app"
+    "paste_back": "Paste into original app"
   },
   "empty": {
     "no_text": "No text detected",
     "no_text_detail": "Switch mode or model, then try again.",
     "no_result": "No text recognized",
-    "no_result_detail": "Switch model, or raise the output limit."
+    "no_result_detail": "Switch model or raise the output limit."
   },
   "confirm": {
-    "overwrite": "This replaces your edits",
+    "overwrite": "Recognizing again will replace your edits",
     "overwrite_action": "Recognize anyway"
   },
   "layout": {
     "title": "Layout",
     "keep": "As recognized",
     "hint": {
-      "keep": "Keep line breaks and blank lines as recognized",
-      "remove_blank_lines": "No blank lines between paragraphs",
-      "reflow": "Rejoin lines wrapped in PDFs into paragraphs",
-      "join_lines": "For search boxes and subtitles"
+      "keep": "Keep recognized line breaks and blank lines",
+      "remove_blank_lines": "Remove blank lines between paragraphs",
+      "reflow": "Rejoin wrapped PDF lines into paragraphs",
+      "join_lines": "Combine into one line for search boxes or subtitles"
     },
     "unavailable": {
-      "remove_blank_lines": "The text has no blank lines",
-      "reflow": "No line breaks within paragraphs to join",
-      "join_lines": "The text is a single line"
+      "remove_blank_lines": "No blank lines in this text",
+      "reflow": "No wrapped lines to join",
+      "join_lines": "Text is already a single line"
     },
     "menu": "Layout options",
     "edited": "Text edited",
-    "discard": "Discard edits",
-    "discard_confirm": "Discarding restores the recognized text",
+    "discard": "Discard edits and restore result",
+    "discard_confirm": "Discarding will restore the recognized text",
     "discard_action": "Discard",
     "switched": "Switched to “{name}”",
-    "switched_copied": "Switched to “{name}”, copied"
+    "switched_copied": "Switched to “{name}” and copied"
   },
   "translation": {
     "stale": "Source edited",
     "source_title": "Source",
-    "transcribing": "Reading the source…"
+    "transcribing": "Recognizing source text…"
   },
   "hint": {
-    "retrigger": "After switching it on in System Settings, relaunch Wisp, then press {key} to capture.",
-    "retrigger_plain": "After switching it on in System Settings, relaunch Wisp and capture again.",
-    "capture_backend_short": "Another screenshot tool may be busy, or the displays just changed."
+    "retrigger": "Turn it on in System Settings, click “Relaunch Wisp”, then press {key} to capture.",
+    "retrigger_plain": "Turn it on in System Settings, click “Relaunch Wisp”, then capture again.",
+    "capture_backend_short": "Another screenshot tool may be active, or your display setup just changed."
   },
   "wait": {
-    "queued_slow": "PP-StructureV3 is usually slower and can take tens of seconds when the service is busy"
+    "queued_slow": "PP-StructureV3 usually takes longer — up to tens of seconds when busy"
   },
   "preview": {
     "show_source": "Show Markdown source",

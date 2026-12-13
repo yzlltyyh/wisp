@@ -5,12 +5,12 @@
   "issue": {
     "invalid_json": "已保留上一次有效的设置；修正文件后会自动重新加载。",
     "reset_to_default": "原文件已备份，并恢复了默认设置：",
-    "newer_version": "{file} 来自更新版本的 Wisp：本版本不认识的设置不会生效，但保存时会原样保留。",
+    "newer_version": "{file} 来自更新版本的 Wisp：当前版本无法识别的设置不会生效，但保存时会原样保留。",
     "newer_title": "配置来自更新的版本",
     "open_folder": "打开配置目录"
   },
   "notice": {
-    "save_failed": "没能保存：{reason}"
+    "save_failed": "保存失败：{reason}"
   },
   "nav": {
     "label": "设置分组",
@@ -60,8 +60,8 @@
       "linux": "登录后在托盘中待命"
     },
     "autostart_issue": {
-      "translocated": "还没有设为开机自启：Wisp 正从下载位置的临时路径运行。请先把 Wisp 拖到「应用程序」文件夹，再从那里打开",
-      "failed": "还没有设为开机自启：写入系统的开机启动项失败，请关掉开关再打开重试"
+      "translocated": "未能启用开机自启：Wisp 正从临时位置运行。请先将 Wisp 移到「应用程序」文件夹，再从那里打开",
+      "failed": "未能启用开机自启：写入系统启动项失败，请关闭开关后重新开启重试"
     },
     "start_hidden": "静默启动",
     "start_hidden_desc": "启动时不打开任何窗口（首次运行除外）",
@@ -73,17 +73,17 @@
     "update_policy": "检查更新",
     "update_policy_desc": {
       "notify": "有新版本时在托盘与「关于」中提示，由你决定何时安装",
-      "auto_install": "在后台下载并安装，下次启动时生效",
-      "off": "不自动检查，可以在「关于」中手动检查"
+      "auto_install": "后台安装，下次启动生效。Windows 空闲时安装并重启 Wisp；需管理员权限时只提示",
+      "off": "不自动检查，也不发送更新请求；可在「关于」中手动检查"
     },
     "update_notify": "检查并提示",
     "update_auto": "自动安装",
     "update_off": "关闭",
     "advanced": "高级",
     "developer_mode": "开发者模式",
-    "developer_mode_desc": "在面板底部显示延迟与帧率埋点",
+    "developer_mode_desc": "在面板底部显示延迟与帧率",
     "log_level": "日志级别",
-    "log_level_desc": "日志不包含正文与 API Key",
+    "log_level_desc": "日志不包含文本内容、API Key 与凭据",
     "log": {
       "error": "错误",
       "warn": "警告",
@@ -105,8 +105,8 @@
     "unavailable": "当前环境不支持全局快捷键",
     "test_press": "请按下",
     "test_left": "（{n} 秒）",
-    "test_timeout": "没有收到按键，可能被其他应用占用了，建议换一个组合",
-    "test_timeout_fallback": "没有收到按键，可能被其他应用占用了，建议改用备选组合",
+    "test_timeout": "未收到按键，可能已被其他应用占用，建议换一个组合",
+    "test_timeout_fallback": "未收到按键，可能已被其他应用占用，建议改用备选组合",
     "use_fallback": "改用 {combo}",
     "fallback_note": "{combo}：{reason}，已改用 {fallback}",
     "failed_note": "{combo}：{reason}",
@@ -124,7 +124,7 @@
       "off": "已关闭"
     },
     "bobber": "浮标",
-    "bobber_desc": "选中文字后在旁边出现一个小圆点，点一下即翻译",
+    "bobber_desc": "选中文字后在旁边显示小圆点，点击即可翻译",
     "double_tap": "双击修饰键",
     "double_tap_desc": "快速按两下 {key} 翻译选中的文字",
     "double_tap_key": "修饰键",
@@ -158,16 +158,16 @@
     "mouse_action": "{button}触发的动作",
     "mouse_action_none": "选择动作",
     "long_press": "长按触发",
-    "long_press_desc": "按住按键片刻才触发，避免误触",
+    "long_press_desc": "按住片刻后触发，减少误触",
     "advanced": "高级",
     "copy_wait_desc": "无法直接读取选中文字时，模拟复制后等待剪贴板更新的时间",
     "limits": "已知限制",
     "limit_option_chars": "把 ⌥ + 字母设为快捷键后，该组合原本输入的特殊字符（如 ∂、ß、√）在所有应用中都无法再输入。",
-    "limit_secure_input": "在密码框等安全输入状态下，会产生字符的组合可能不触发（未独立验证）。",
-    "limit_option_meta": "在终端或 iTerm2 中开启「Option 作为 Meta」的用户会失去 M-d / M-a / M-v 等组合，可以改用备选键。",
-    "neighbor": "{app} 也在用 {combo}，与「{action}」冲突，建议改掉其中一个",
+    "limit_secure_input": "在密码框等安全输入状态下，会产生字符的组合可能无法触发。",
+    "limit_option_meta": "在终端或 iTerm2 中开启「Option 作为 Meta」后，M-d / M-a / M-v 等组合会失效，可改用备选键。",
+    "neighbor": "{app} 也使用了 {combo}，与「{action}」冲突，建议修改其中一个",
     "advice_altgr": "你的键盘布局含 AltGr：{ctrl_alt} 组合可能影响字符输入，建议改用 {alt_shift} 组合。",
-    "advice_multi_lang": "你安装了多个输入语言：{alt_shift} 用于切换输入法，不建议使用 {alt_shift} 组合。",
+    "advice_multi_lang": "已启用多个输入语言：{alt_shift} 用于切换输入法，不建议使用 {alt_shift} 组合。",
     "advice_qq": "检测到 QQ 正在运行：{combo} 是 QQ 的截图快捷键。"
   },
   "providers": {
@@ -195,14 +195,14 @@
       "intl": "国际",
       "workspace": "业务空间"
     },
-    "description": "接入 OpenAI、Anthropic、Gemini 或任意兼容端点；API Key 只保存在系统凭据存储中。",
+    "description": "接入 OpenAI、Anthropic、Gemini 或任意兼容端点；API Key 保存在系统凭据存储中。",
     "services": "服务",
     "add": "添加服务",
     "add_this": "添加服务",
     "added": "已添加「{name}」",
     "added_with_defaults": "已添加「{name}」，并设为默认模型",
     "empty": "还没有接入任何服务",
-    "empty_detail": "接入一个模型服务后才能翻译与识别文字",
+    "empty_detail": "接入模型服务即可开始翻译与识别文字，也可改用离线模型",
     "no_key": "未设置 Key",
     "no_url": "未填写地址",
     "connected": "连接正常",
@@ -212,7 +212,7 @@
     "orphan_keys_one": "有 {n} 个 Key 暂未从系统凭据存储删除，将在下次访问时清理。",
     "orphan_keys_other": "有 {n} 个 Key 暂未从系统凭据存储删除，将在下次访问时清理。",
     "keychain_available": "API Key 保存在系统凭据存储中",
-    "keychain_session_only": "当前系统没有可用的 Secret Service 凭据存储，Key 只保存在本次运行中，重启后需要重新填写。",
+    "keychain_session_only": "当前系统没有可用的 Secret Service 凭据存储，API Key 仅在本次运行期间保留，重启后需重新填写。",
     "keychain_unavailable": "系统凭据存储不可用，暂时无法保存 API Key。",
     "back": "返回模型与服务",
     "pick_title": "添加服务",
@@ -250,16 +250,16 @@
     "base_url": "Base URL",
     "base_url_placeholder": "https://api.example.com/v1",
     "url_empty": "填写地址后显示最终请求地址",
-    "url_forced": "以 # 结尾：按填写的路径请求，不追加版本段",
+    "url_forced": "地址以 # 结尾，不自动添加版本号，仍会追加接口路径",
     "url_appended": "已自动补上版本段；如需原样请求，在末尾加 #",
-    "url_placeholder": "把地址中的 {name} 换成你自己的值",
+    "url_placeholder": "请将地址中的 {name} 替换为你的实际值",
     "url_warning": {
       "suffix_stripped": "已去掉末尾的接口路径：Base URL 只需要填到版本段（例如 …/v1）",
       "query_kept": "地址里的查询参数会附加到每个请求的末尾",
-      "fragment_dropped": "地址中间的 # 及之后的内容已忽略；如需原样请求，只在末尾加 #"
+      "fragment_dropped": "已忽略地址中间的 # 及后续内容。如需跳过版本号，请把 # 放在末尾"
     },
     "key": "API Key",
-    "key_desc": "只写入系统凭据存储，界面不回显",
+    "key_desc": "保存到系统凭据存储，之后不再显示",
     "key_desc_optional": "本机服务通常不需要 Key，可以留空",
     "key_placeholder": "粘贴 API Key",
     "key_optional": "可选",
@@ -269,7 +269,7 @@
       "linux": "已保存在系统密钥环"
     },
     "key_rejected": "服务拒绝了这个 Key，请检查是否填错、已过期或没有权限",
-    "key_required": "服务要求 API Key：填写后再测试",
+    "key_required": "此服务需要 API Key，填写后再测试",
     "key_saved_rejected": "{saved} · 被拒绝",
     "key_draft_hint": "添加服务时一并保存到系统凭据存储",
     "key_change": "更换",
@@ -282,13 +282,13 @@
     "test_partial": "部分可用",
     "test_partial_hint": "模型列表获取失败，但流式请求正常：可以手动添加模型。",
     "test_failed": "连接失败",
-    "test_stale": "连接设置改过了，下面是改动之前的结果",
+    "test_stale": "连接设置已修改，以下为修改前的测试结果",
     "http_status": "HTTP {status}",
     "step_models": "获取模型列表",
     "step_stream": "流式请求",
     "step_skipped": "未执行",
     "test_notice": {
-      "keychain_unreadable": "读不出系统凭据存储，这次没有带 API Key 测试；如果系统弹出了授权提示，请点「允许」后重新测试"
+      "keychain_unreadable": "无法读取系统凭据存储，本次测试未附带 API Key；若系统弹出授权提示，请点「允许」后重新测试"
     },
     "advanced": "高级",
     "headers": "自定义请求头",
@@ -297,7 +297,7 @@
     "header_value": "值",
     "header_add": "添加请求头",
     "thinking_off": "关闭思考",
-    "thinking_off_desc": "翻译不需要模型「思考」，按服务的方式关掉它以降低延迟",
+    "thinking_off_desc": "按服务支持的方式关闭或减少推理，缩短等待时间",
     "thinking": {
       "none": "不处理",
       "openai_effort": "OpenAI（reasoning_effort）",
@@ -311,14 +311,14 @@
       "chat_template_kwargs": "llama.cpp / vLLM（chat_template_kwargs）"
     },
     "max_tokens_field": "输出长度参数",
-    "max_tokens_field_desc": "被服务拒绝时会自动换用另一个",
+    "max_tokens_field_desc": "若被服务拒绝，会自动换用另一个参数",
     "auto": "自动",
     "merge_system": "合并系统提示",
     "merge_system_desc": "把系统提示并入用户消息（部分视觉模型需要）",
     "strip_think": "剥离 <think> 标签",
-    "strip_think_desc": "去掉模型输出中的思考内容",
+    "strip_think_desc": "隐藏模型输出中用 <think> 标记的思考内容",
     "dual_auth": "同时发送两种鉴权头",
-    "dual_auth_desc": "Authorization 与 x-api-key 一起发送（部分中转站需要）",
+    "dual_auth_desc": "同时发送 Authorization 与 x-api-key（部分中转站需要）",
     "gemini_key_query": "Key 放在 URL 参数中",
     "gemini_key_query_desc": "用 ?key= 代替 x-goog-api-key 请求头",
     "timeout": {
@@ -327,24 +327,24 @@
       "idle_ms": "中断超时"
     },
     "delete": "删除服务",
-    "delete_desc": "同时从系统凭据存储删除它的 Key，并清除引用它的默认模型",
+    "delete_desc": "同时从系统凭据存储删除其 Key，并清除引用此服务的默认模型",
     "delete_action": "删除服务",
     "delete_confirm": "确定删除「{name}」吗？此操作无法撤销。",
     "deleted": "已删除「{name}」",
-    "deleted_elsewhere": "「{name}」已在其他设备上或配置文件里删除，刚才的改动没有保存。",
+    "deleted_elsewhere": "「{name}」已在其他设备或配置文件中被删除，刚才的改动未保存。",
     "discard_confirm": "放弃这个新服务？填写的内容不会保存。",
     "keep_editing": "继续编辑",
     "discard": "放弃",
     "card": {
-      "openai-responses": "GPT 系列，翻译与识图都很稳",
-      "anthropic": "Claude 系列，译文自然流畅",
-      "gemini": "Gemini 系列，全部模型都能识图"
+      "openai-responses": "GPT 系列 · Responses API",
+      "anthropic": "Claude 系列 · Messages API",
+      "gemini": "Google AI Studio"
     },
     "card_others": "其他服务",
-    "card_others_detail": "DeepSeek、通义、Kimi、OpenRouter、本机 Ollama 等",
+    "card_others_detail": "DeepSeek、通义、Ollama 等",
     "paddle": {
       "url": "服务地址",
-      "url_desc": "默认是 AI Studio 的任务接口；也可以填在 AI Studio 上部署的服务，或自托管的 PaddleX 服务（以 /ocr 或 /layout-parsing 结尾）",
+      "url_desc": "默认为 AI Studio 任务接口，也可填写在 AI Studio 部署的服务或自托管 PaddleX 服务（以 /ocr 或 /layout-parsing 结尾）",
       "url_placeholder": "https://paddleocr.aistudio-app.com/api/v2/ocr/jobs",
       "kind": {
         "jobs": "任务接口：提交后排队处理，完成后取回结果",
@@ -353,15 +353,18 @@
         "insecure": "公网地址需要 https；http 只能用于本机或局域网内的服务"
       },
       "token": "访问令牌",
-      "token_desc": "在 AI Studio 的「访问令牌」页面获取；只写入系统凭据存储，界面不回显。自托管的服务不需要时可以留空",
+      "token_desc": "在 AI Studio 的「访问令牌」页面获取，保存到系统凭据存储且不再显示；自托管服务不需要时可留空",
       "token_placeholder": "粘贴访问令牌",
       "token_rejected": "服务拒绝了这个访问令牌，请检查是否填错、已过期或没有权限",
-      "token_required": "服务要求访问令牌：填写后再测试",
-      "token_risk": "访问令牌的权限较大，不要分享给他人；开启同步时会经端到端加密同步到你的其他设备",
+      "token_required": "此服务需要访问令牌，填写后再测试",
+      "token_risk": "访问令牌权限较大，请勿分享给他人；开启同步且勾选「API Key」时，会经端到端加密同步到你的其他设备",
       "test_desc": "检查服务地址与访问令牌是否可用",
       "models_desc": "PP-OCRv6 只识别文字；PP-StructureV3 与 PaddleOCR-VL 还能识别表格与版面。可以手动添加其他模型",
-      "slow": "较慢：每张几秒到几十秒，视服务负载"
-    }
+      "slow": "较慢：每张几秒到几十秒，视服务负载而定"
+    },
+    "templates_failed": "无法加载服务模板",
+    "added_defaults_failed": "已添加「{name}」，但默认模型未保存。请返回列表，在「默认模型」中手动选择。",
+    "use_offline": "使用离线模型"
   },
   "models": {
     "title": "模型",
@@ -389,27 +392,27 @@
       "no": "不支持图片"
     },
     "vision_unconfirmed": "未确认支持图片",
-    "vision_unconfirmed_long": "这个模型未确认支持图片；如果识别失败，Wisp 会自动把它标记为不支持",
+    "vision_unconfirmed_long": "此模型尚未确认是否支持图片；若服务明确返回不支持图片，Wisp 会自动将其标记为不支持",
     "reasoning": "推理模型",
-    "reasoning_tip": "推理模型：请求时按服务的方式尽量关闭思考",
+    "reasoning_tip": "推理模型：请求时按服务支持的方式关闭或调低思考",
     "effort": "推理档位",
     "effort_default": "默认（low）",
     "effort_low": "low",
     "effort_minimal": "minimal",
     "effort_none": "none",
     "reset_caps": "重置能力缓存",
-    "caps_reset_done": "已重置，下次请求会重新探测",
+    "caps_reset_done": "已重置，下次请求时会重新检测",
     "remove": "移除",
-    "remove_ref": "正被默认值使用",
+    "remove_ref": "正被默认模型或风格使用",
     "add": "添加",
     "add_placeholder": "手动添加模型 ID",
     "effort_note": "档位：{level}"
   },
   "defaults": {
     "title": "默认模型",
-    "description": "风格可以单独绑定模型；没有绑定时使用这里的选择",
+    "description": "翻译风格可指定其他模型；本机选用的离线模型优先",
     "translate": "翻译",
-    "translate_desc": "划词翻译、输入翻译与润色",
+    "translate_desc": "划词翻译、输入翻译、润色与校对",
     "ocr": "OCR",
     "choose": "选择模型",
     "empty": "—",
@@ -422,13 +425,13 @@
     "description": "翻译方向、风格、术语表与面板行为。",
     "languages": "语言与风格",
     "primary": "目标语言",
-    "primary_desc": "其他语言的原文都译成它",
+    "primary_desc": "其他语言的原文都译为此语言",
     "secondary": "第二语言",
-    "secondary_desc": "原文已是{lang}时译成这种语言",
+    "secondary_desc": "原文已是{lang}时译为此语言",
     "default_style": "默认风格",
     "default_style_desc": "面板打开时使用的风格，可以随时用面板右上角的风格按钮切换",
     "panel": "面板行为",
-    "panel_desc": "按 Esc 永远可以关闭面板",
+    "panel_desc": "随时可按 Esc 关闭面板",
     "close_outside": "点击外部时关闭",
     "close_leave": "鼠标离开时关闭",
     "close_leave_desc": "鼠标离开面板超过设定的距离后关闭",
@@ -443,7 +446,7 @@
     "long_text_desc": "超过这个长度时先确认再翻译",
     "show_source": "默认显示原文",
     "cache": "缓存翻译结果",
-    "cache_desc": "10 分钟内重复翻译同一段文字时不再请求；按 {combo} 可以强制重新生成",
+    "cache_desc": "10 分钟内重复翻译同一段文字时复用缓存，不再发起请求；按 {combo} 可重新生成",
     "secondary_choose": "选择语言",
     "secondary_same": "与目标语言相同，请另选一个"
   },
@@ -474,7 +477,7 @@
     "temperature_off": "不发送，由模型决定",
     "temperature_send": "发送温度参数（temperature）",
     "model": "模型",
-    "model_desc": "这个风格（包括它的词典式请求）使用的模型",
+    "model_desc": "此风格（含词典式查询）使用的模型",
     "model_default": "使用默认翻译模型",
     "model_unavailable": "不可用",
     "model_missing": "绑定的模型已被删除，正在使用默认翻译模型",
@@ -482,7 +485,7 @@
     "hotkey": "快捷键",
     "hotkey_desc": "全局快捷键：用这个风格翻译选中的文字",
     "prompt": "提示词",
-    "prompt_desc": "装配时会自动追加防注入与排版的硬规则、命中的术语，无法去掉",
+    "prompt_desc": "生成最终提示词时会自动附加安全与排版规则及命中的术语，不可移除",
     "system": "系统提示",
     "variables": "可用变量",
     "var": {
@@ -492,9 +495,9 @@
     "unknown_vars_one": "{vars} 不是可用变量，会原样发送",
     "unknown_vars_other": "{vars} 不是可用变量，会原样发送",
     "tail": "结尾指令",
-    "tail_desc": "附在原文后面的一句话；留空时使用「自然」风格的",
+    "tail_desc": "附在原文末尾的简短指令；留空时沿用「自然」风格的结尾指令",
     "preview": "预览最终提示词",
-    "preview_desc": "按当前语言设置与术语表装配一次",
+    "preview_desc": "按当前语言设置与术语表生成一次完整提示词",
     "preview_sample": "Wisp stays out of your way and streams the translation right next to your cursor.",
     "preview_sample_label": "示例原文",
     "preview_run": "预览",
@@ -510,7 +513,7 @@
   },
   "glossary": {
     "title": "术语表",
-    "description": "命中的术语会优先于风格规则；原文与译文相同表示保持不译，备注只在这里显示。",
+    "description": "命中的术语优先于风格规则；译文与原文相同时保持不译，备注仅在此处显示、不发给模型。",
     "import": "导入",
     "export": "导出",
     "imported_one": "已导入 {n} 条术语",
@@ -527,7 +530,7 @@
     "note_placeholder": "可选"
   },
   "ocr": {
-    "description": "截图识别文字的方式、图片处理与识别之后的动作。",
+    "description": "截图识别方式、图片处理与识别后操作。",
     "recognition": "识别",
     "mode": "默认模式",
     "mode_desc": {
@@ -557,11 +560,11 @@
     "original_only": "仅 OpenAI 官方端点",
     "after": "识别之后",
     "auto_copy": "自动复制结果",
-    "auto_copy_desc": "识别完成后把文字放进剪贴板",
+    "auto_copy_desc": "识别完成后自动将文字复制到剪贴板（截图直接翻译除外）",
     "layout": "排版",
     "layout_desc": {
       "keep": "保留识别出的换行与空行",
-      "remove_blank_lines": "段落之间不再空行"
+      "remove_blank_lines": "删除所有空行，段落之间不再空行"
     },
     "layouts": {
       "keep": "原样",
@@ -569,29 +572,29 @@
     },
     "layout_note": "不影响结构化与直接翻译；结果面板里可随时切换",
     "transcribe": "截图翻译时附原文",
-    "transcribe_desc": "先转录原文再翻译，会多一次请求",
+    "transcribe_desc": "先识别原文再翻译，使用视觉模型时会多发一次请求",
     "capture": "截图",
     "window_detect": "识别窗口",
     "window_detect_desc": "鼠标停在窗口上时高亮整个窗口，单击即选中",
     "fly": "飞入动效",
-    "fly_desc": "选区完成后飞向结果面板",
+    "fly_desc": "完成框选后，选区飞入结果面板",
     "history": "识别历史",
     "history_desc": "保存最近的识别结果，方便回看",
     "history_enable": "保存识别历史",
     "history_limit": "最多保存",
     "history_clear": "清空识别历史",
-    "history_clear_desc": "删除全部已保存的识别结果与缩略图",
+    "history_clear_desc": "删除全部已保存的识别结果与截图",
     "history_clear_action": "清空历史",
     "history_clear_confirm": "清空全部识别历史？",
     "history_clear_confirm_synced": "清空全部识别历史？其他设备上的识别记录也会一并清除。",
     "history_clear_ok": "清空",
     "history_cleared": "已清空识别历史",
     "history_empty_on": "还没有识别记录",
-    "history_empty_on_desc": "截图识别的结果会出现在这里，只保存在这台电脑上",
-    "history_empty_on_desc_synced": "截图识别的结果会出现在这里，并加密后同步到你的其他设备",
+    "history_empty_on_desc": "截图识别的结果会显示在这里，仅保存在本机",
+    "history_empty_on_desc_synced": "识别结果与缩略图会加密同步到其他设备；原图取决于图片同步设置",
     "history_empty_off": "识别历史已关闭",
-    "history_empty_off_desc": "开启后保存最近 {n} 条识别结果，可以回看、复制和重新翻译；文字与截图只存在这台电脑上",
-    "history_empty_off_desc_synced": "开启后保存最近 {n} 条识别结果，可以回看、复制和重新翻译；文字与截图会加密后同步到你的其他设备",
+    "history_empty_off_desc": "开启后保存最近 {n} 条识别结果，支持回看、复制和重新翻译；文字与截图仅保存在本机",
+    "history_empty_off_desc_synced": "开启后保存最近 {n} 条识别结果，支持回看、复制和重新翻译。结果和缩略图会加密同步到你的其他设备；原图取决于图片同步设置。",
     "history_count_one": "{n} 条记录",
     "history_count_other": "{n} 条记录",
     "history_more": "显示更多",
@@ -604,8 +607,8 @@
     "history_image": "识别时的截图",
     "history_no_image": "没有保存截图",
     "history_load_failed": "读取识别历史失败",
-    "history_off_question_one": "已停止记录。已保存的 {n} 条记录要一并清空吗？",
-    "history_off_question_other": "已停止记录。已保存的 {n} 条记录要一并清空吗？",
+    "history_off_question_one": "已停止记录。要清空本机保存的 {n} 条记录吗？",
+    "history_off_question_other": "已停止记录。要清空本机保存的 {n} 条记录吗？",
     "history_off_keep": "保留",
     "history_off_clear_one": "清空 {n} 条",
     "history_off_clear_other": "清空 {n} 条",
@@ -616,7 +619,7 @@
     "description": "记录复制过的内容，随时找回并粘贴。",
     "history": "记录",
     "enabled": "记录剪贴板历史",
-    "enabled_desc": "关闭后不再读取剪贴板，已有记录保留",
+    "enabled_desc": "关闭后停止记录剪贴板，已有记录保留",
     "paused": "暂停记录",
     "paused_desc": "临时停止记录，托盘中也可以切换",
     "types": "记录的类型",
@@ -637,11 +640,11 @@
     "max_image": "单张图片上限",
     "privacy": "隐私",
     "secret": "跳过疑似密钥",
-    "secret_desc": "看起来像密码、令牌或私钥的内容不会被记录",
+    "secret_desc": "疑似密码、令牌或私钥的内容不会被记录",
     "secret_flash": "跳过时在托盘提示",
-    "secret_flash_desc": "托盘图标闪一下，表示刚才的内容没有被记录",
+    "secret_flash_desc": "托盘图标闪烁提示刚才复制的内容已跳过",
     "smart": "智能识别",
-    "smart_desc": "从条目里认出电话、验证码这类内容，单击就能只粘贴这一段。识别只在本机进行",
+    "smart_desc": "自动识别条目中的电话、验证码等内容，单击即可单独粘贴；识别仅在本机完成",
     "smart_contacts": "联系方式与链接",
     "smart_contacts_desc": "邮箱、电话、网址与 IP 地址",
     "smart_codes": "验证码",
@@ -649,9 +652,9 @@
     "smart_numbers": "单号与数字",
     "smart_numbers_desc": "快递单号、订单号、金额与日期时间",
     "smart_identity": "证件与银行卡号",
-    "smart_identity_desc": "身份证号与银行卡号，显示时遮住中间几位。属于敏感信息，默认关闭",
+    "smart_identity_desc": "身份证号与银行卡号，显示时隐藏中间几位；属于敏感信息，默认关闭",
     "otp_auto_delete": "验证码 10 分钟后自动删除",
-    "otp_auto_delete_desc": "复制的验证码到时从剪贴板历史中删除，收藏的除外",
+    "otp_auto_delete_desc": "复制的验证码 10 分钟后自动从剪贴板历史中删除，收藏的除外",
     "excluded": "排除的应用",
     "excluded_desc": "从这些应用复制的内容不会被记录",
     "excluded_add": "添加排除的应用",
@@ -682,7 +685,7 @@
       "remember": "记住上次位置"
     },
     "paste_on": "粘贴方式",
-    "paste_on_desc": "鼠标点击条目时粘贴到原应用",
+    "paste_on_desc": "选择单击或双击条目时粘贴到原应用",
     "single_click": "单击",
     "double_click": "双击",
     "hint_bar": "显示快捷键提示条",
@@ -697,7 +700,7 @@
     "clear_desc": "删除全部记录（收藏的条目保留）",
     "clear_button": "清空历史",
     "clear_confirm": "清空剪贴板历史？收藏的条目会保留。",
-    "clear_confirm_synced": "清空剪贴板历史？收藏的条目会保留，其他设备上的记录也会一并清除。",
+    "clear_confirm_synced": "清空剪贴板历史？其他同步设备上的相应记录也会清除，收藏会保留。",
     "clear_ok": "清空",
     "cleared_one": "已清除 {n} 条记录",
     "cleared_other": "已清除 {n} 条记录"
@@ -725,14 +728,14 @@
       "graphite": "石墨"
     },
     "material": "面板材质",
-    "material_desc": "系统：半透明的毛玻璃；纯色：不透明的背景",
+    "material_desc": "系统：半透明毛玻璃；纯色：不透明背景",
     "material_system": "系统",
     "material_solid": "纯色",
     "text": "文字",
     "font_size": "正文字号",
     "font_size_desc": "译文与识别结果的字号，界面文字不变",
     "panel": "面板尺寸",
-    "panel_desc": "翻译面板在下限与上限之间按内容长短自动选择宽度",
+    "panel_desc": "翻译面板会根据内容长度，在宽度下限与上限之间自动调整",
     "min_width": "翻译面板宽度下限",
     "max_width": "翻译面板宽度上限",
     "clipboard_width": "剪贴板面板宽度",
@@ -749,7 +752,7 @@
     "description": "在你的多台设备之间同步设置与使用记录；数据在本机加密后才上传。",
     "intro": {
       "label": "你自己的 WebDAV 存储",
-      "detail": "坚果云、Nextcloud、NAS 等都可以；没有 Wisp 账号，也不经过中转服务器",
+      "detail": "支持坚果云、Nextcloud、NAS 等；无需 Wisp 账号，也不经过中转服务器",
       "connect": "连接 WebDAV…"
     },
     "connect": {
@@ -768,11 +771,11 @@
         "custom": "自定义"
       },
       "preset_hint": {
-        "nutstore": "应用密码在坚果云网页版的「账户信息 › 安全选项 › 第三方应用管理」中添加",
+        "nutstore": "在坚果云网页版的「账户信息 › 安全选项 › 第三方应用管理」中添加应用密码",
         "pan123": "在 123 云盘网页版的 WebDAV 设置里开启，并使用那里显示的账号与密码",
-        "nextcloud": "应用密码在「个人设置 › 安全 › 设备与会话」中创建",
-        "synology": "在套件中心安装 {package} 并启用 HTTPS；建议为 Wisp 单独建一个账号，填它的密码",
-        "custom": "如果服务支持，建议为 Wisp 单独申请一个应用密码"
+        "nextcloud": "在「个人设置 › 安全 › 设备与会话」中创建应用密码",
+        "synology": "在套件中心安装 {package} 并启用 HTTPS；建议为 Wisp 单独建一个账号，填写它的密码",
+        "custom": "如果服务支持，建议为 Wisp 单独创建一个应用密码"
       },
       "url": "服务器地址",
       "url_placeholder": {
@@ -780,21 +783,21 @@
         "synology": "https://NAS 地址:5006/",
         "custom": "https://"
       },
-      "url_https": "只有局域网地址可以用 http；请改用 https:// 开头的地址",
-      "url_invalid": "地址无效：应以 https:// 开头，且不含「?」「#」或账号",
+      "url_https": "仅局域网地址可使用 http；公网地址请改用 https:// 开头",
+      "url_invalid": "地址无效：应以 https:// 开头，且不能包含「?」「#」或账号信息",
       "username": "账号",
       "username_placeholder": "邮箱或用户名",
       "password": "应用密码",
       "password_placeholder": "输入应用密码",
       "password_keep": "留空则沿用已保存的密码",
       "password_saved": {
-        "macos": "连接后只保存在钥匙串里",
-        "windows": "连接后只保存在凭据管理器里",
-        "linux": "连接后只保存在系统密钥环里"
+        "macos": "连接后仅保存在钥匙串中",
+        "windows": "连接后仅保存在凭据管理器中",
+        "linux": "连接后仅保存在系统密钥环中"
       },
-      "test_desc": "检查能否登录与读写，并看看服务器上是否已有同步数据",
-      "test_stale": "地址、账号或密码改过了，下面是改动之前的结果",
-      "test_needed": "测试连接通过后才能连接",
+      "test_desc": "检查登录与读写权限，并查看服务器上是否已有同步数据",
+      "test_stale": "地址、账号或密码已修改，以下为修改前的测试结果",
+      "test_needed": "请先通过连接测试",
       "step": {
         "connect": "连接与登录",
         "write": "读写权限",
@@ -805,10 +808,10 @@
         "write": "可以读写"
       },
       "advice": {
-        "auth": "检查账号与应用密码后重新测试",
-        "credentials_missing": "在上面重新输入应用密码后再测试",
-        "https_required": "只有局域网地址可以用 http；请改用 https:// 开头的地址",
-        "keychain": "重新测试，系统弹出授权提示时选择「允许」"
+        "auth": "请检查账号与应用密码后重新测试",
+        "credentials_missing": "请在上方重新输入应用密码后再测试",
+        "https_required": "仅局域网地址可使用 http；公网地址请改用 https:// 开头",
+        "keychain": "请重新测试，并在系统弹出授权提示时选择「允许」"
       },
       "data": {
         "none": "尚无同步数据",
@@ -818,32 +821,32 @@
         "restorable": "本机之前就在同步这份数据",
         "unsupported": "由更新版本的 Wisp 创建"
       },
-      "content_desc": "连接之后也可以随时调整",
+      "content_desc": "连接后可随时调整",
       "pass": {
         "create_title": "设置同步密码",
-        "create_desc": "用来在本机加密数据；其他设备连接时输入同一个密码。",
+        "create_desc": "用于在本机加密数据；其他设备连接时需输入同一个同步密码。",
         "join_title": "输入同步密码",
-        "join_desc": "将与服务器上的数据合并：服务器上已有的设置优先，本机独有的模型服务、术语与历史会保留。这台设备以前同步过这份数据的话，它离开期间其他设备上的删除与清空会在这里生效。",
+        "join_desc": "将与服务器上的数据合并：服务器已有的设置优先，本机独有的模型服务、术语与历史会保留。若本机之前同步过这份数据，离开期间其他设备上的删除与清空也会在这里生效。",
         "restore_title": "重新连接",
-        "restore_desc": "输入同步密码即可继续；本机尚未上传的改动会继续同步。",
+        "restore_desc": "输入同步密码即可继续同步；本机尚未上传的改动会接着上传。",
         "field": "同步密码",
         "confirm": "再输入一次",
         "generate": "生成一个",
         "show": "显示同步密码",
         "hide": "隐藏同步密码",
-        "rules": "至少 12 个字符，不要与应用密码或账号相同",
-        "forget": "忘记同步密码将无法读取服务器上的数据，请保存在密码管理器里",
-        "generated": "已生成并填好，先把它存进密码管理器",
+        "rules": "至少 12 个字符，不能与应用密码、账号或服务器地址相同",
+        "forget": "忘记同步密码将无法读取服务器上的数据，且无法找回，请妥善保存在密码管理器中",
+        "generated": "已生成并填入，请先保存到密码管理器",
         "short": "至少需要 12 个字符",
-        "mismatch": "两次输入的不一致",
+        "mismatch": "两次输入的密码不一致",
         "required": "请输入同步密码",
         "reused": "不能与应用密码、账号或服务器地址相同",
         "forgot": "忘记了？",
         "forgot_desc": "清除服务器上的数据并重新开始",
         "forgot_action": "清除并重新开始",
-        "forgot_confirm": "清除服务器上的同步数据？其他设备都会停止同步，需要用新的同步密码重新连接。",
-        "unsupported": "服务器上的数据由更新版本的 Wisp 创建，请先把本机的 Wisp 更新到最新版本。",
-        "keychain_hint": "系统可能会请求访问钥匙串，选择「允许」即可"
+        "forgot_confirm": "清除服务器上的同步数据？此操作无法撤销。所有设备都会停止同步，保留本机数据，需用新的同步密码重新连接。",
+        "unsupported": "服务器上的数据由更新版本的 Wisp 创建，请先将本机 Wisp 更新至最新版本。",
+        "keychain_hint": "macOS 可能会请求访问钥匙串，选择「允许」即可"
       },
       "connect": "连接",
       "reconnect": "重新连接",
@@ -853,7 +856,7 @@
       "title": "服务器",
       "sync_now": "立即同步",
       "update_label": "密码",
-      "update_desc": "应用密码换了、或需要重新输入同步密码时，在这里重新输入",
+      "update_desc": "更换应用密码，或需要重新输入同步密码时，可在此更新",
       "update": "更新密码…",
       "reconnect": "重新连接…"
     },
@@ -863,7 +866,7 @@
       "synced": "已同步 · {time}",
       "never": "尚未同步",
       "pending": "有改动等待同步",
-      "transient": "暂时无法连接，稍后自动重试"
+      "transient": "暂时无法连接，稍后将自动重试"
     },
     "error": {
       "network": {
@@ -876,18 +879,18 @@
       },
       "forbidden": {
         "reason": "服务器拒绝了读写",
-        "advice": "确认这个账号可以读写这个目录；有的服务需要先单独开启 WebDAV"
+        "advice": "请确认该账号对此目录有读写权限；部分服务需先单独开启 WebDAV"
       },
       "not_found": {
         "reason": "服务器上找不到这个地址",
-        "advice": "检查服务器地址是否完整，例如末尾的 /dav 有没有漏掉"
+        "advice": "检查服务器地址是否完整，例如末尾是否漏掉 /dav"
       },
       "quota": {
         "reason": "服务器空间已满",
         "advice": "在服务器上腾出空间，或关闭「剪贴板图片」以减少占用"
       },
       "server": {
-        "reason": "服务器暂时出了问题",
+        "reason": "服务器暂时出现异常",
         "advice": "稍后会自动重试；反复出现时检查服务的运行状态"
       },
       "https_required": {
@@ -916,73 +919,73 @@
       },
       "corrupt": {
         "reason": "有一台设备的同步数据无法读取",
-        "advice": "其他设备不受影响；在那台设备上再同步一次通常可以恢复"
+        "advice": "其他设备不受影响；在那台设备上重新同步一次通常可恢复"
       },
       "internal": {
-        "reason": "出了点问题",
-        "advice": "请重试；如果反复出现，可以在「关于」中导出诊断信息"
+        "reason": "同步遇到问题",
+        "advice": "请重试；若反复出现，可在「关于」中导出诊断包"
       }
     },
     "auto": {
       "label": "自动同步",
-      "desc": "改动后自动上传；使用 Wisp 时取回其他设备的改动"
+      "desc": "本机有改动时自动上传；使用 Wisp 时取回其他设备的改动"
     },
     "realtime": {
       "label": "实时同步",
       "badge": "实验性",
-      "desc": "其他设备新复制的内容几秒内出现在这里。使用电脑期间每隔几秒检查一次服务器，网络请求与耗电会增加；离开电脑、锁屏或开启省电模式时暂停。",
-      "needs_auto": "需要先打开「自动同步」",
-      "needs_content": "需要同步剪贴板历史或识别历史",
+      "desc": "其他设备新复制的内容几秒内会出现在这里。使用电脑期间每隔几秒检查一次服务器，会增加网络请求与耗电；离开电脑、锁屏或开启省电模式时自动暂停。",
+      "needs_auto": "需要先开启「自动同步」",
+      "needs_content": "需要先勾选同步剪贴板历史或识别历史",
       "state": {
-        "off": "下一次同步成功后开始",
+        "off": "将在下次同步成功后启动",
         "running": "正在实时同步",
-        "paused": "离开电脑、锁屏或省电模式时暂停",
-        "slowed": "已放慢：服务器限制了请求频率或暂时繁忙",
-        "unsupported": "这个服务器不支持实时检查，仍按「自动同步」的方式同步"
+        "paused": "离开电脑、锁屏或开启省电模式时已暂停",
+        "slowed": "已放慢频率：服务器限制了请求频率或暂时繁忙",
+        "unsupported": "此服务器不支持实时检查，仍按「自动同步」方式同步"
       },
-      "jianguoyun": "{name}按账号限制请求次数，额度与同一账号下的其他应用共享；设备越多，Wisp 检查得越慢。",
-      "clipboard": "把其他设备最新的复制直接放进本机剪贴板",
-      "clipboard_desc": "其他设备 1 分钟内复制、比本机最近的复制更新的内容会直接替换本机剪贴板，可以立即粘贴。验证码不会放入；本机刚复制过或正在粘贴时也不替换。",
-      "clipboard_needs_realtime": "需要先打开「实时同步」",
-      "clipboard_needs_history": "需要同步剪贴板历史"
+      "jianguoyun": "{name}按账号限制请求次数，额度与同一账号下的其他应用共享；设备越多，Wisp 检查频率越低。",
+      "clipboard": "将其他设备刚复制的内容放入本机剪贴板",
+      "clipboard_desc": "用其他设备过去 1 分钟内复制的较新内容替换本机剪贴板。验证码和截断的文本除外。本机刚复制、粘贴过或已暂停记录时不替换。",
+      "clipboard_needs_realtime": "需要先开启「实时同步」",
+      "clipboard_needs_history": "需要先勾选同步剪贴板历史"
     },
     "content": {
       "title": "同步内容",
       "settings": "设置与模型服务",
       "settings_desc": "包括风格与术语表",
       "api_keys": "API Key",
-      "api_keys_desc": "加密后随模型服务一起同步",
+      "api_keys_desc": "经端到端加密后随模型服务一起同步",
       "api_keys_off": "需要先同步设置与模型服务",
       "clipboard": "剪贴板历史",
       "clipboard_desc": "文本与格式，不含文件",
       "verification_codes": "验证码",
-      "verification_codes_desc": "关闭后剪贴板里的验证码只留在本机",
+      "verification_codes_desc": "关闭后剪贴板里的验证码仅留在本机",
       "verification_codes_off": "需要先同步剪贴板历史",
       "images": "剪贴板图片",
-      "images_desc": "包括识别截图；单张不超过 10 MB",
+      "images_desc": "含识别历史的原始截图，每张不超过 10 MB",
       "ocr_history": "识别历史",
-      "ocr_history_desc": "只在本机开启了识别历史时同步",
-      "ocr_history_local_off": "本机没有开启识别历史，开启后才会同步",
-      "removed": "已关闭：本机上传过的记录会从服务器上移除，其他设备上已有的保留",
-      "local_note": "快捷键按系统分别同步；开机启动、剪贴板记录开关、疑似密钥检测、识别历史开关、日志与性能选项只属于本机。"
+      "ocr_history_desc": "仅在本机开启了识别历史时同步",
+      "ocr_history_local_off": "本机尚未开启识别历史，开启后才会同步",
+      "removed": "已关闭：本机上传过的记录会从服务器移除，其他设备上已有的会保留",
+      "local_note": "快捷键按系统分别同步；开机启动、剪贴板记录开关、疑似密钥检测、识别历史开关、离线模型、日志与性能选项仅属于本机。"
     },
     "devices": {
       "title": "设备",
       "this_device": "本机",
       "seen": "{os} · 最近同步于 {time}",
-      "failed": "设备列表读取失败",
+      "failed": "无法读取设备列表",
       "empty": "还没有设备同步过"
     },
     "danger": {
       "disconnect": "断开同步",
-      "disconnect_desc": "本机停止同步；服务器上的数据保留，之后可以重新连接",
+      "disconnect_desc": "停止本机同步；服务器上的数据会保留，之后可重新连接",
       "disconnect_action": "断开",
       "disconnect_confirm": "断开同步？服务器上的数据会保留。",
-      "disconnect_confirm_pending": "断开同步？本机还有改动没有上传，断开后不会再上传。",
+      "disconnect_confirm_pending": "断开同步？本机还有未上传的改动，断开后不会再上传。",
       "reset": "清除服务器上的数据",
-      "reset_desc": "删除服务器上的全部同步数据；所有设备都会停止同步",
+      "reset_desc": "删除服务器上的全部同步数据；所有设备都会停止同步，各设备本机数据保留",
       "reset_action": "清除",
-      "reset_confirm": "清除服务器上的同步数据？所有设备都会停止同步，此操作无法撤销。"
+      "reset_confirm": "清除服务器上的同步数据？所有设备都会停止同步（本机数据保留），此操作无法撤销。"
     }
   },
   "about": {
@@ -995,7 +998,7 @@
     },
     "updates": "更新",
     "update": {
-      "idle": "还没有检查过更新",
+      "idle": "尚未检查更新",
       "checking": "正在检查更新…",
       "up_to_date": "已是最新版本",
       "available": "发现新版本 {version}",
@@ -1020,7 +1023,7 @@
     "open": "打开",
     "copy_path": "复制路径",
     "diagnostics": "诊断信息",
-    "diagnostics_desc": "导出日志与脱敏后的设置，便于反馈问题；不含 API Key 与任何正文",
+    "diagnostics_desc": "导出日志与脱敏设置，不含 API Key、同步凭据、原文、译文或剪贴板内容",
     "diagnostics_export": "导出诊断包",
     "diag_done": "诊断包已导出到 {path}",
     "licenses": "开源许可",
@@ -1030,7 +1033,7 @@
     "third_party": "第三方组件",
     "third_party_count_one": "{n} 个依赖",
     "third_party_count_other": "{n} 个依赖",
-    "licenses_failed": "许可清单没能加载",
+    "licenses_failed": "无法加载许可清单",
     "packages_one": "{n} 个",
     "packages_other": "{n} 个",
     "open_repo": "打开 {name} 的代码仓库",
@@ -1038,13 +1041,13 @@
   },
   "offline": {
     "fitness": {
-      "gpu_unknown": "显卡尚未检测，没有独立显卡时会很慢",
-      "cpu_only": "没有可用的显卡，在 CPU 上运行较慢",
-      "integrated_gpu": "只有集成显卡，和在 CPU 上运行一样较慢",
-      "low_memory": "这台设备的内存偏少，可能较慢或无法加载",
-      "memory_unknown": "无法读取这台设备的内存"
+      "gpu_unknown": "尚未检测显卡，没有独立显卡时会运行较慢",
+      "cpu_only": "未检测到可用的显卡，使用 CPU 运行可能较慢",
+      "integrated_gpu": "仅有集成显卡，运行速度可能与使用 CPU 时相近",
+      "low_memory": "本机内存偏少，运行可能较慢或无法加载",
+      "memory_unknown": "无法读取本机内存大小"
     },
-    "description": "模型在这台设备上运行，识别与翻译的内容不会离开这台设备。只有点击下载，模型才会保存到本机。",
+    "description": "按需下载，在本机识别和翻译，不向模型服务发送内容。历史记录是否同步取决于同步设置。",
     "this_device": "本机",
     "memory": "内存 {size}",
     "memory_unknown": "无法读取内存大小",
@@ -1052,7 +1055,7 @@
     "gpu": "{name} · 显存 {vram}",
     "gpu_integrated": "{name} · 集成显卡（共用系统内存）",
     "gpu_none": "没有可用的显卡，在 CPU 上运行",
-    "gpu_pending": "显卡在下载推理组件后检测",
+    "gpu_pending": "显卡将在下载推理组件后检测",
     "gpu_refresh": "重新检测显卡",
     "gpu_refreshed": "已重新检测显卡",
     "storage": "占用空间",
@@ -1094,7 +1097,7 @@
     "installed": "已下载 · {size}",
     "loaded": "已加载 · 约占用 {mem} 内存",
     "loading": "正在加载到内存…",
-    "update": "有新版本：可以在「更多操作」中重新下载",
+    "update": "有新版本，可在右侧「⋯」菜单中重新下载",
     "broken": "模型文件缺失或已损坏，需要重新下载",
     "redownload": "重新下载",
     "retry": "重试",
@@ -1113,7 +1116,7 @@
       "linux": "在文件管理器中显示"
     },
     "delete": "删除…",
-    "delete_confirm": "删除 {model}？{size} 的模型文件会从这台设备移除",
+    "delete_confirm": "删除 {model}？将从本机移除 {size} 的模型文件",
     "delete_ok": "删除",
     "deleted": "已删除 {model}",
     "fit_confirm": "{reason}。仍要下载 {model}（{size}）？",
@@ -1121,11 +1124,11 @@
     "dot": {
       "loaded": "已加载到内存",
       "loading": "正在加载到内存",
-      "preparing": "正在准备：第一次运行要编译显卡着色器，需要十几秒"
+      "preparing": "正在准备：首次运行需编译显卡着色器，大约需要十几秒"
     },
     "run": "运行",
     "idle_release": "闲置后释放内存",
-    "idle_release_desc": "一段时间没有使用就释放模型占用的内存，下次使用时重新加载；模型文件保留",
+    "idle_release_desc": "闲置超过设定时间后释放模型占用的内存，下次使用时重新加载；模型文件保留在磁盘",
     "use_gpu": "使用 GPU 加速",
     "use_gpu_desc": "出现异常或识别结果为空时可以关闭，改在 CPU 上运行",
     "use_gpu_desc_apple": "使用 Metal 加速；出现异常时可以关闭，改在 CPU 上运行",
@@ -1137,7 +1140,7 @@
     "source": "下载源",
     "source_desc": {
       "auto": "自动选择更快的来源，失败时换源继续下载",
-      "model_scope": "只从 ModelScope 下载，国内访问通常更快",
+      "model_scope": "仅从 ModelScope 下载，中国大陆访问通常更快",
       "hugging_face": "只从 Hugging Face 下载"
     },
     "sources": {
@@ -1145,25 +1148,25 @@
       "model_scope": "ModelScope",
       "hugging_face": "Hugging Face"
     },
-    "source_note": "推理组件总是从官方 GitHub 发布页下载",
+    "source_note": "推理组件始终从官方 GitHub 发布页下载",
     "runtimes": "推理组件",
-    "runtimes_desc": "下载模型时会一并下载它需要的组件",
+    "runtimes_desc": "下载模型时会自动下载所需的推理组件",
     "runtime": {
       "llama_cpp": "llama.cpp",
       "onnx_runtime": "ONNX Runtime"
     },
     "runtime_meta": "版本 {version} · {size}",
     "runtime_missing": "版本 {version} · 未下载（{size}）",
-    "runtime_in_use": "已下载的模型正在使用它，不能单独删除",
+    "runtime_in_use": "正被已下载的模型使用，无法单独删除",
     "runtime_delete": "删除",
     "runtime_deleted": "已删除 {name}",
     "licenses": "PP-OCRv6、PaddleOCR-VL 与 Index-Translate 以 Apache 2.0 许可发布；llama.cpp 与 ONNX Runtime 以 MIT 许可发布。",
     "license_link": "打开 {name} 的官方页面",
     "load_failed": "读取离线模型失败",
-    "load_failed_detail": "可以重试；如果反复出现，可以在「关于」中导出诊断信息",
+    "load_failed_detail": "请重试；若反复出现，可在「关于」中导出诊断包",
     "minutes": "{n} 分钟",
     "download_title": "下载",
-    "runtime_downloading": "正在下载的模型需要它"
+    "runtime_downloading": "正在下载的模型需要此组件"
   },
   "engine": {
     "group_offline": "离线模型",
@@ -1177,6 +1180,6 @@
     "local_only": "离线模型，仅在这台设备上生效",
     "local_not_ready": "离线模型，仅在这台设备上生效；下载完成前使用时会显示下载进度",
     "none_translate": "可以选择离线模型，或先在上方添加服务",
-    "ocr_desc": "列出离线模型、文字识别服务与支持图片的模型"
+    "ocr_desc": "可选择离线模型、文字识别服务或支持图片的模型"
   }
 }

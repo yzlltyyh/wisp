@@ -752,8 +752,19 @@ export function TranslateView(props: ViewProps<'translate'>) {
     if (!ended || snap.status !== 'done') return
     const el = bodyScope.current?.querySelector<HTMLElement>(CURRENT_TEXT)
     if (!el || el.scrollHeight <= el.clientHeight + 1) return
-    if (el.scrollTop + el.clientHeight < el.scrollHeight - FOLLOW_SLACK) return
-    returnToTop(el, reduced ? 'auto' : 'smooth')
+    const atBottom = () => el.scrollTop + el.clientHeight >= el.scrollHeight - FOLLOW_SLACK
+    if (!atBottom()) return
+    if (reduced) return returnToTop(el, 'auto')
+    // WebKit 会丢掉与最后一次贴底同帧发起的平滑滚动。让贴底先绘制一帧，
+    // 再确认仍是同一份译文且用户没有往上滚，避免打断已经开始的阅读。
+    let frameId = requestAnimationFrame(() => {
+      frameId = requestAnimationFrame(() => {
+        if (el === bodyScope.current?.querySelector(CURRENT_TEXT) && atBottom()) {
+          returnToTop(el, 'smooth')
+        }
+      })
+    })
+    return () => cancelAnimationFrame(frameId)
     // 只在流式结束时执行一次
     // oxlint-disable-next-line react/exhaustive-deps
   }, [busy])
