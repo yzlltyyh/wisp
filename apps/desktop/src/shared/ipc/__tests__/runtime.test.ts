@@ -26,8 +26,11 @@ describe('runtime', () => {
     expect(deferred.kind).toBe('mock')
     await new Promise<void>((resolve) => whenReady(resolve))
     const loaded = getTransport()
+    expect(loaded).not.toBe(deferred)
     expect(loaded.kind).toBe('mock')
     await expect(loaded.invoke('app_info')).resolves.toMatchObject({ version: expect.any(String) })
+    // 传输层就绪时调试栏还在异步加载场景。等这批导入结束，避免测试环境先被销毁。
+    await vi.dynamicImportSettled()
   })
 })
 
