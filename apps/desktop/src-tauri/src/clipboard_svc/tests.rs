@@ -61,7 +61,7 @@ pub(super) enum Call {
     HookRemove,
     Replay(&'static str),
     /// 连续粘贴期间的全局 Esc
-    EscGuard(bool),
+    QueueShortcuts(bool),
     /// 连续粘贴重放粘贴键之后读了一次焦点事实
     Probe,
     Toast(CopiedReason),
@@ -393,6 +393,8 @@ pub(super) struct MockHost {
     pub(super) on_toast: Hook,
     /// 下一次向前端发事件时、记下这个事件之前执行一次（模拟投递期间另一个线程的投递）
     pub(super) on_emit: Hook,
+    /// 模拟等主线程注册快捷键时，另一线程操作队列。
+    pub(super) on_queue_shortcuts: Hook,
     /// 最近分配的面板会话 id
     sessions: AtomicU64,
     /// 面板会话触发时的前台应用（面板宿主的粘贴目标）
@@ -490,8 +492,11 @@ impl Host for MockHost {
         self.keyboard_in_wisp.load(Ordering::SeqCst)
     }
 
-    fn queue_escape_guard(&self, active: bool) {
-        self.log.lock().push(Call::EscGuard(active));
+    fn queue_shortcuts(&self, _epoch: u64, active: bool) {
+        self.log.lock().push(Call::QueueShortcuts(active));
+        if active {
+            run_hook(&self.on_queue_shortcuts);
+        }
     }
 
     fn panel_hidden(&self) -> Option<tokio::sync::watch::Receiver<u64>> {
@@ -707,6 +712,7 @@ pub(super) fn mock_host(log: &Log) -> Arc<MockHost> {
         on_settings: Mutex::default(),
         on_toast: Mutex::default(),
         on_emit: Mutex::default(),
+        on_queue_shortcuts: Mutex::default(),
         sessions: AtomicU64::new(1),
         prev_app: Mutex::default(),
         float_yields: AtomicBool::new(true),

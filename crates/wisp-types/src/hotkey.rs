@@ -141,6 +141,9 @@ pub struct HotkeyStatus {
     pub binding: Binding,
     /// 实际生效的组合键（回退后可能是备选键）
     pub effective: Option<String>,
+    /// 与主键同时生效的额外组合，没有则省略
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extra: Option<String>,
     pub display: Option<String>,
     pub state: HotkeyState,
     /// 前端 i18n key（无参数）：`hotkeys.reason.<name>`（回退 / 失败 / 录制中的原因），或平台原因
@@ -207,4 +210,7 @@ pub struct KeyboardAdvice {
     /// "alt_shift"
     pub recommend_family: Option<String>,
     pub qq_running: bool,
+    /// 查询时系统是否正保护键盘输入，未提供此信息时省略
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub secure_input: Option<bool>,
 }

@@ -95,6 +95,7 @@ const KEYS: &[&str] = &[
     "tray.status.update_ready",
     "tray.status.sync_attention",
     "tray.status.queue",
+    "tray.queue_back",
     "tray.translate_selection",
     "tray.translate_input",
     "tray.ocr",
@@ -178,6 +179,8 @@ fn lookup(lang: Lang, key: &str) -> Option<&'static str> {
         // 连续粘贴进行中：已粘贴 / 总条数
         (ZhCn, "tray.status.queue") => "连续粘贴 {index} / {total} · 点击结束",
         (EnUs, "tray.status.queue") => "Pasting in sequence {index} / {total} · Click to stop",
+        (ZhCn, "tray.queue_back") => "退回一条",
+        (EnUs, "tray.queue_back") => "Back one item",
         (ZhCn, "tray.translate_selection") => "划词翻译",
         (EnUs, "tray.translate_selection") => "Translate Selection",
         (ZhCn, "tray.translate_input") => "输入翻译…",

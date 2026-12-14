@@ -3,6 +3,7 @@
     "translate_selection": "Alt+KeyD",
     "clipboard": "none"
   },
+  "clipboard_extra_shortcut": false,
   "bobber": {
     "enabled": true
   },

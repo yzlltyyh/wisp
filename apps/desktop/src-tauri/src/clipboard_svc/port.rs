@@ -213,8 +213,8 @@ pub(crate) trait Host: Send + Sync {
     /// Wisp 自己的某个窗口此刻持有键盘焦点（原子读，在粘贴键路径上调用；生产实现读窗口获焦事件维护的标志，见
     /// `windows::key_focus`）：这时拦下的粘贴键是给 Wisp 自己的，连续粘贴只重放、不前进
     fn keyboard_in_wisp(&self) -> bool;
-    /// 连续粘贴期间的全局 Esc（按下即结束队列）。**会阻塞**（注册全局快捷键要与主线程往返）
-    fn queue_escape_guard(&self, active: bool);
+    /// 连续粘贴期间的结束和退回快捷键。**会阻塞**（注册全局快捷键要与主线程往返）
+    fn queue_shortcuts(&self, epoch: u64, active: bool);
     /// 面板会话结束的通知（值只是信号）；拿不到时返回 None，空闲清理退回按静默期重新检查
     fn panel_hidden(&self) -> Option<tokio::sync::watch::Receiver<u64>>;
     /// 向面板推送 `clipboard:changed`
@@ -385,9 +385,15 @@ impl Host for AppHost {
             }
         }
         crate::tray::refresh(&self.app);
-        let Some(toast) = toast else { return };
+        let Some(mut toast) = toast else { return };
         let Some(windows) = self.windows() else { return };
         if queue_toast_shown(windows.panel_state().map(|s| s.view), windows.float_ready()) {
+            if status.active && status.index <= 1 && toast.queue_note.is_none() {
+                toast.queue_back_key = self
+                    .app
+                    .try_state::<AppState>()
+                    .and_then(|s| s.hotkeys.queue_back_key());
+            }
             windows.panel_show_toast(toast);
         }
     }
@@ -396,9 +402,9 @@ impl Host for AppHost {
         crate::windows::key_focus::KEY_FOCUS.held()
     }
 
-    fn queue_escape_guard(&self, active: bool) {
+    fn queue_shortcuts(&self, epoch: u64, active: bool) {
         if let Some(state) = self.app.try_state::<AppState>() {
-            state.hotkeys.queue_esc_guard(active);
+            state.hotkeys.queue_shortcuts(epoch, active);
         }
     }
 

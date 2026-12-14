@@ -284,11 +284,13 @@ let changedSink: ((change: ClipboardChanged) => void) | null = null
  */
 let awaitingView = false
 let missedChanges = false
+let pendingQueue: QueueChanged | null = null
 
 /** 悬浮窗调用 `clipboard_float_ready` 之前：开始记下视图 attach 之前漏掉的改动 */
 export function awaitClipboardView(): void {
   awaitingView = true
   missedChanges = false
+  pendingQueue = null
 }
 /** `clipboard:queue`（连续粘贴的进度）同样按当前挂载的视图分发 */
 let queueSink: ((change: QueueChanged) => void) | null = null
@@ -305,6 +307,7 @@ export function installClipboardEvents(): void {
   residentFor?.off()
   awaitingView = false
   missedChanges = false
+  pendingQueue = null
   lastSmart = null
   residentFor = {
     transport,
@@ -313,7 +316,10 @@ export function installClipboardEvents(): void {
         if (changedSink) changedSink(change)
         else if (awaitingView && change.change !== 'secret_skipped') missedChanges = true
       },
-      'clipboard:queue': (status) => queueSink?.(status),
+      'clipboard:queue': (status) => {
+        if (queueSink) queueSink(status)
+        else if (awaitingView) pendingQueue = status
+      },
       'settings:changed': (snap) => {
         const smart = JSON.stringify(snap.settings.clipboard.smart)
         if (smart === lastSmart) return
@@ -1057,10 +1063,10 @@ export function createClipCommands(
 
   const toggleFavoritesCollapsed = () => {
     const collapsed = !get().favoritesCollapsed
+    // 折叠只切换排布，不走删除 / 插入的位移动画，避免克隆整组行并在连点时叠出残影。
     set((s) => ({
       favoritesCollapsed: collapsed,
       selectedId: keepSelection({ ...s, favoritesCollapsed: collapsed }),
-      moves: s.moves + 1,
     }))
     // 只是本机的显示偏好：写不进去时下次打开回到原来的状态，不打扰用户
     api.clipboardSetFavoritesCollapsed(collapsed).catch((error: unknown) => {
@@ -1296,13 +1302,12 @@ export function createClipCommands(
   }
 
   /**
-   * 进度：进行中的记在 store 里（工具栏的「结束连续粘贴」、菜单据此出现）；悬浮窗另在窗口里轻提示。这一次有说明（留到
-   * 下一次 / 粘贴键不对 / 已退回 / 已跳过）时提示说明：悬浮剪贴板开着时 Rust 不弹 toast，这是用户唯一能知道「这一下
-   * 没算数」的地方。说明只随这一次事件，不进 store
+   * 面板或悬浮窗打开时 Rust 不弹进度提示。退回、跳过等说明由当前窗口显示，托盘和快捷键操作也能收到反馈。
+   * 只有悬浮窗常驻，才需要显示每一条的普通进度。说明只随这一次事件，不进 store。
    */
   const onQueue = ({ note, paste_key, ...status }: QueueChanged) => {
     set({ queue: status.active ? status : null })
-    if (host().copiedNotice !== 'status') return
+    if (!note && host().copiedNotice !== 'status') return
     showStatus(
       note ? queueNoteText(note, status, t, paste_key ?? pasteKey()) : queueNotice(status, t),
       'info',
@@ -1470,6 +1475,11 @@ export function createClipCommands(
       }
       smartSink = onSmart
       awaitingView = false
+      // 悬浮窗取完首页到挂载之间队列可能已经结束，最后一次事件比载荷里的快照新。
+      if (pendingQueue) {
+        onQueue(pendingQueue)
+        pendingQueue = null
+      }
       if (missedChanges) {
         missedChanges = false
         reloadFirstPage()

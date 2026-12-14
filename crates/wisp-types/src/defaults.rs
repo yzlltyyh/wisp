@@ -23,6 +23,9 @@ const fn hk(action: HotkeyAction, primary: &'static str, fallback: &'static str)
     }
 }
 
+/// 可选的剪贴板并行入口：安全输入可能拦下只带 Option 的可打印字符。
+pub const MACOS_CLIPBOARD_EXTRA: &str = "Control+Super+KeyV";
+
 /// macOS：⌥D / ⌥⇧D / ⌥S / ⌥⇧S / ⌥V（备选 ⌃⌥D / ⌥A / ⌃⌥S / ⌃⌥⇧S / ⇧⌘V；⇧⌘V 在静态冲突表中标黄）
 pub const MACOS_HOTKEYS: [HotkeyDefault; 5] = [
     hk(HotkeyAction::TranslateSelection, "Alt+KeyD", "Control+Alt+KeyD"),

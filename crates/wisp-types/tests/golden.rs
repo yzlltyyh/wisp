@@ -397,6 +397,7 @@ fn hotkey_status() -> HotkeyStatus {
         target: hotkey_target(),
         binding: Binding::default_binding(),
         effective: Some(s("Alt+KeyD")),
+        extra: None,
         display: Some(s("⌥D")),
         state: HotkeyState::Registered,
         reason_key: None,
@@ -650,6 +651,7 @@ fn clipboard_payload() -> ClipboardPayload {
         recording: ClipboardRecording::Recording,
         favorites_collapsed: false,
         queue_unavailable: None,
+        queue: None,
     }
 }
 
@@ -667,6 +669,7 @@ fn toast_payload() -> ToastPayload {
         paste_key: s("⌘V"),
         queue: None,
         queue_note: None,
+        queue_back_key: None,
     }
 }
 
@@ -789,6 +792,7 @@ fn hotkey_settings() -> HotkeySettings {
         },
         mouse: MouseSettings::default(),
         app_keymaps: vec![app_keymap()],
+        clipboard_extra_shortcut: false,
         copy_wait_ms: 150,
     }
 }
@@ -1169,6 +1173,7 @@ fn all_samples() -> Samples {
             multi_input_lang: false,
             recommend_family: Some(s("alt_shift")),
             qq_running: false,
+            secure_input: None,
         },
     );
 
@@ -1229,10 +1234,11 @@ fn all_samples() -> Samples {
             paste_key: s("⌘V"),
             queue: Some(QueueStatus {
                 active: true,
-                index: 2,
+                index: 1,
                 total: 5,
             }),
             queue_note: None,
+            queue_back_key: Some(s("⌃⌘Z")),
         },
     );
     // 判断这一下没有粘贴进去：第 3 条留到下一次（进度仍是 2 / 5）
@@ -1247,6 +1253,7 @@ fn all_samples() -> Samples {
                 total: 5,
             }),
             queue_note: Some(QueueNote::Kept),
+            queue_back_key: None,
         },
     );
     x.add(
@@ -2168,7 +2175,7 @@ fn settings_default_matches_contract_example() {
       "general": { "launch_at_login": true, "start_hidden": true, "ui_language": "system", "update_policy": "notify", "developer_mode": false },
       "hotkeys": { "bindings": {}, "bobber": { "enabled": false }, "double_tap": { "enabled": false, "key": null, "interval_ms": 300 },
         "mouse": { "enabled": false, "long_press": false, "middle": { "enabled": true, "action": "translate_selection" }, "back": { "enabled": false, "action": "clipboard" }, "forward": { "enabled": false, "action": "ocr" } },
-        "app_keymaps": [], "copy_wait_ms": 150 },
+        "app_keymaps": [], "copy_wait_ms": 150, "clipboard_extra_shortcut": false },
       "providers": [], "defaults": { "translate": null, "ocr": null },
       "translate": { "primary_lang": "zh-CN", "secondary_lang": "en", "default_style": "natural", "long_text_threshold": 3000, "close_on_click_outside": true, "close_on_mouse_leave": false, "mouse_leave_px": 160, "anchor": "selection", "input_anchor": "cursor", "cache_enabled": true, "show_source_by_default": false },
       "ocr": { "default_mode": "lines", "max_edge_px": 2048, "auto_copy": true, "layout": "keep", "history": false, "history_limit": 50, "window_detect": true, "fly_animation": true, "direct_translate_transcribe": false, "image_detail": "high" },
@@ -2269,11 +2276,18 @@ fn clipboard_payload_optional_fields() {
     let mut p = clipboard_payload();
     let plain = serde_json::to_value(&p).expect("json");
     assert!(plain.get("unavailable").is_none() && plain.get("recording").is_none());
+    assert!(plain.get("queue").is_none());
+    p.queue = Some(QueueStatus {
+        active: true,
+        index: 0,
+        total: 3,
+    });
     p.unavailable = Some("clipboard.history_too_new".to_owned());
     p.recording = ClipboardRecording::Unavailable {
         reason_key: "errors.platform.x11_missing_xfixes".to_owned(),
     };
     let v = serde_json::to_value(&p).expect("json");
+    assert_eq!(v["queue"], serde_json::json!({"active": true, "index": 0, "total": 3}));
     assert_eq!(v["unavailable"], "clipboard.history_too_new");
     assert_eq!(
         v["recording"],
@@ -2289,10 +2303,35 @@ fn clipboard_payload_optional_fields() {
             serde_json::json!({ "state": state })
         );
     }
-    // 旧载荷（没有这两个字段）照常反序列化为默认值
+    // 旧载荷照常反序列化为默认值
     let back: ClipboardPayload = serde_json::from_value(plain).expect("old payload");
+    assert_eq!(back.queue, None);
     assert_eq!(back.recording, ClipboardRecording::Recording);
     assert_eq!(back.unavailable, None);
+}
+
+#[test]
+fn hotkey_extra_fields_are_optional_for_old_settings_and_clients() {
+    let old: HotkeySettings = serde_json::from_value(serde_json::json!({})).expect("old");
+    assert!(!old.clipboard_extra_shortcut);
+    let mut status = hotkey_status();
+    let plain = serde_json::to_value(&status).expect("json");
+    assert!(plain.get("extra").is_none());
+    assert_eq!(status, serde_json::from_value::<HotkeyStatus>(plain).expect("old"));
+    status.target = HotkeyTarget::Action {
+        action: HotkeyAction::Clipboard,
+    };
+    status.effective = Some(s("Alt+KeyV"));
+    status.display = Some(s("⌥V"));
+    status.extra = Some(s(defaults::MACOS_CLIPBOARD_EXTRA));
+    assert_eq!(roundtrip_value(&status), status);
+    let mut advice: KeyboardAdvice = serde_json::from_value(serde_json::json!({
+        "has_altgr": false, "multi_input_lang": false, "recommend_family": null, "qq_running": false
+    }))
+    .expect("old");
+    assert_eq!(advice.secure_input, None);
+    advice.secure_input = Some(true);
+    assert_eq!(roundtrip_value(&advice), advice);
 }
 
 /// 合并安全的新字段——默认值不出现在 JSON 里（旧样例 / 旧前端不受影响），旧载荷照常反序列化
@@ -2357,6 +2396,7 @@ fn optional_fields_are_omitted_by_default() {
     let plain = serde_json::to_value(toast_payload()).expect("json");
     assert!(plain.get("queue").is_none());
     assert!(plain.get("queue_note").is_none());
+    assert!(plain.get("queue_back_key").is_none());
     // 连续粘贴说明的线上取值
     for (note, wire) in [
         (QueueNote::Kept, "kept"),

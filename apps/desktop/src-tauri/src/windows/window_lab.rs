@@ -630,6 +630,7 @@ fn clipboard_payload() -> PanelPayload {
         recording: wisp_types::ClipboardRecording::Recording,
         favorites_collapsed: false,
         queue_unavailable: None,
+        queue: None,
     })
 }
 
@@ -923,6 +924,7 @@ async fn memory_step(app: &tauri::AppHandle, wm: &Arc<WindowManager>, step_name:
                 paste_key: "⌘V".to_owned(),
                 queue: None,
                 queue_note: None,
+                queue_back_key: None,
             });
             tokio::time::sleep(Duration::from_millis(1600)).await;
             if let Some(s) = wm.panel_state().filter(|s| s.view == PanelView::Toast) {
@@ -2667,6 +2669,7 @@ pub fn spawn(app: tauri::AppHandle) {
             paste_key: "⌘V".to_owned(),
             queue: None,
             queue_note: None,
+            queue_back_key: None,
         });
         tokio::time::sleep(Duration::from_millis(600)).await;
         let toast = wm.panel_state();
@@ -3023,6 +3026,7 @@ pub fn spawn(app: tauri::AppHandle) {
                     recording: wisp_types::ClipboardRecording::Recording,
                     favorites_collapsed: false,
                     queue_unavailable: None,
+                    queue: None,
                 }),
             ),
         ] {

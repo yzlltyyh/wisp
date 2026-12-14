@@ -151,6 +151,7 @@ export function createFixtures(boot: Boot) {
         },
         app_keymaps: [],
         copy_wait_ms: 150,
+        clipboard_extra_shortcut: false,
       },
       providers: [],
       defaults: { translate: null, ocr: null },

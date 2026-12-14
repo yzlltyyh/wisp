@@ -1536,6 +1536,7 @@ mod tests {
             },
             favorites_collapsed: false,
             queue_unavailable: None,
+            queue: None,
         }
     }
 
@@ -2451,6 +2452,7 @@ mod tests {
             paste_key: "⌘V".to_owned(),
             queue: None,
             queue_note: None,
+            queue_back_key: None,
         });
         assert_eq!(reading_subject(&toast, 2.0), None);
         // 输入视图提交后在同一会话里换成翻译视图：按翻译算

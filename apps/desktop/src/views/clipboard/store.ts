@@ -191,7 +191,7 @@ export function initialState(payload: ClipboardPayload, now: number): ClipState 
     inspect: null,
     chip: null,
     rename: null,
-    queue: null,
+    queue: payload.queue?.active ? payload.queue : null,
     browse: false,
   }
 }
@@ -536,8 +536,7 @@ const rowCache = new WeakMap<ClipStore, { inputs: readonly unknown[]; rows: read
  * 当前显示的行（最近：收藏 / 最近两组；检索与收藏视图：平铺）；输入（各列表、是否检索、过滤、收藏是否折叠）都没变时
  * 返回同一个数组。行不依赖时间基准与多选标记：每分钟刷新相对时间、标记一条都只重渲染受影响的行，不重建行
  */
-export function rowsOf(store: ClipStore): readonly Row[] {
-  const s = store.getState()
+export function rowsOf(store: ClipStore, s = store.getState()): readonly Row[] {
   const searching = isSearching(s)
   const inputs = [s.all, s.filtered, s.search, searching, s.filter, s.favoritesCollapsed]
   const hit = rowCache.get(store)

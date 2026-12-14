@@ -944,6 +944,53 @@ describe('快捷键', () => {
     await waitFor(() => expect(h.callsOf('hotkey_set').at(-1)).toMatchObject({ force: true }))
   })
 
+  it('macOS 安全输入提示与备用键开关：只改开关，主键保持不变，注册失败时说明退路', async () => {
+    const h = installHarness()
+    h.handle('keyboard_advice', () => ({
+      has_altgr: false,
+      multi_input_lang: false,
+      recommend_family: null,
+      qq_running: false,
+      secure_input: true,
+    }))
+    renderApp('hotkeys')
+    const toggle = await screen.findByTestId('hotkeys-clipboard-extra-switch')
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+    expect(await screen.findByTestId('hotkeys-advice')).toHaveTextContent('安全输入')
+    fireEvent.click(toggle)
+    await waitFor(() =>
+      expect(h.callsOf('settings_patch')).toEqual([
+        { patch: { hotkeys: { clipboard_extra_shortcut: true } } },
+      ]),
+    )
+    const field = screen.getByTestId('hotkeys-clipboard-extra')
+    await waitFor(() => expect(field).toHaveTextContent('备用快捷键未生效'))
+    const statuses = hotkeys().map((s) =>
+      s.target.kind === 'action' && s.target.action === 'clipboard'
+        ? { ...s, extra: 'Control+Super+KeyV' }
+        : s,
+    )
+    act(() => h.emit('hotkeys:changed', statuses))
+    expect(field).not.toHaveTextContent('备用快捷键未生效')
+    expect(toggle).toHaveAttribute('aria-checked', 'true')
+    expect(h.callsOf('hotkey_set')).toHaveLength(0)
+    fireEvent.click(toggle)
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'false'))
+  })
+
+  it('剪贴板已解绑时不允许通过备用键恢复全局注册', async () => {
+    const snap = snapshot()
+    snap.runtime.hotkeys = hotkeys().map((s) =>
+      s.target.kind === 'action' && s.target.action === 'clipboard'
+        ? { ...s, binding: 'none', effective: null, state: 'unbound' }
+        : s,
+    )
+    installHarness(snap)
+    renderApp('hotkeys')
+    expect(await screen.findByTestId('hotkeys-clipboard-extra-switch')).toBeDisabled()
+    expect(screen.getByTestId('hotkeys-clipboard-extra')).toHaveTextContent('先为剪贴板设置快捷键')
+  })
+
   it('macOS 不显示「Alt + Shift 用于切换输入法」：⌥⇧ 不切换输入源（Windows 照常提示）', async () => {
     const h = installHarness()
     h.handle('neighbor_apps', () => [])
@@ -963,6 +1010,7 @@ describe('快捷键', () => {
     setAppearance({ ...appearance, os: 'windows', uiLanguage: 'zh-CN' })
     renderApp('hotkeys')
     expect(await screen.findByTestId('hotkeys-advice')).toHaveTextContent('Alt+Shift')
+    expect(screen.queryByTestId('hotkeys-clipboard-extra-switch')).toBeNull()
   })
 
   it('同一时刻只有一个目标在测试：开始 B 时 A 回到空闲，A 的计时器不会结束 B 的测试', async () => {

@@ -15,6 +15,7 @@ export interface HotkeyDefault {
 }
 
 export const HOTKEY_DEFAULTS: Record<OsKind, Record<HotkeyAction, HotkeyDefault>> = TABLE
+export const CLIPBOARD_EXTRA = TABLE.macos.clipboard.extra
 
 /** 这个目标首选的组合：自定义绑定就是它；默认绑定取平台默认表；风格 / 未绑定为 null */
 export function preferredCombo(s: HotkeyStatus | undefined, os: OsKind): string | null {

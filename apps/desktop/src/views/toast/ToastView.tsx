@@ -75,7 +75,12 @@ export function ToastView(props: ViewProps<'toast'>) {
     ? queueNote
       ? queueNoteText(queueNote, queue, t, payload.paste_key)
       : queue.active && queue.index <= 1
-        ? t('clipboard.queue.next', { key: payload.paste_key })
+        ? t('clipboard.queue.next', {
+            key: payload.paste_key,
+            back: payload.queue_back_key
+              ? t('clipboard.queue.back_key', { key: payload.queue_back_key })
+              : t(os === 'macos' ? 'clipboard.queue.back_menu' : 'clipboard.queue.back_tray'),
+          })
         : null
     : toastReason(payload.reason, os, t)
   const openSettings = !queue && payload.reason === 'no_permission' && os === 'macos'

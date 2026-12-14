@@ -527,6 +527,7 @@ const ClipboardPayloadFields: Fields<T.ClipboardPayload> = {
   ),
   favorites_collapsed: opt(bool),
   queue_unavailable: opt(nul(str)),
+  queue: opt(nul(ref('QueueStatus'))),
 }
 const InputPayloadFields: Fields<T.InputPayload> = {
   initial_text: str,
@@ -538,6 +539,7 @@ const ToastPayloadFields: Fields<T.ToastPayload> = {
   paste_key: str,
   queue: opt(nul(ref('QueueStatus'))),
   queue_note: opt(nul(QueueNote)),
+  queue_back_key: opt(nul(str)),
 }
 const capability = ref('Capability')
 const modelRef = ref('ModelRef')
@@ -909,6 +911,7 @@ export const registry = {
     target: ref('HotkeyTarget'),
     binding: str,
     effective: nul(str),
+    extra: opt(nul(str)),
     display: nul(str),
     state: HotkeyState,
     reason_key: nul(str),
@@ -933,6 +936,7 @@ export const registry = {
     multi_input_lang: bool,
     recommend_family: nul(str),
     qq_running: bool,
+    secure_input: opt(nul(bool)),
   }),
   PermissionKind,
   PermissionState,
@@ -1250,6 +1254,7 @@ export const registry = {
     mouse: ref('MouseSettings'),
     app_keymaps: arr(ref('AppKeymap')),
     copy_wait_ms: num,
+    clipboard_extra_shortcut: bool,
   }),
   TranslateAnchor,
   InputAnchor,

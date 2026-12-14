@@ -3,7 +3,8 @@
   "paste_key": "⌘V",
   "queue": {
     "active": true,
-    "index": 2,
+    "index": 1,
     "total": 5
-  }
+  },
+  "queue_back_key": "⌃⌘Z"
 }

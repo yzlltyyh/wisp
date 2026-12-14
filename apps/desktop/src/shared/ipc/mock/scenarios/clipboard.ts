@@ -36,6 +36,7 @@ import type {
   QueueNote,
   SourceApp,
 } from '../../types'
+import { formatHotkey } from '../../../keys/formatHotkey'
 import { appIcon, thumbnail } from '../fixtures'
 import type { MockContext, PrepareOptions, Scenario } from '../types'
 import { mockError } from '../types'
@@ -809,6 +810,7 @@ const queueToast = (
         reason: 'copy_only',
         paste_key: pasteKey,
         queue: { active: true, index, total: 5 },
+        queue_back_key: formatHotkey('Control+Super+KeyZ', ctx.fixtures.os),
         ...(note ? { queue_note: note } : {}),
       },
       {
@@ -1275,7 +1277,17 @@ export const scenarios: readonly Scenario[] = [
         [80, () => clickRow(6, { mod: true })],
       ]),
   }),
-  queueToast('queue-toast-first', 'toast · 连续粘贴第一条（1 / 5，带下一次的键与 Esc 结束）', 1),
+  clip('queue-reopen', '剪贴板 · 连续粘贴中途重开面板', {
+    payload: { queue: { active: true, index: 1, total: 3 } },
+    act: (ctx) => {
+      ctx.handle('clipboard_queue_back', () => {
+        const status = { active: true, index: 0, total: 3 }
+        ctx.emit('clipboard:queue', { ...status, note: 'back' })
+        return status
+      })
+    },
+  }),
+  queueToast('queue-toast-first', 'toast · 连续粘贴第一条（下一条、退回和结束）', 1),
   queueToast('queue-toast', 'toast · 连续粘贴之后的进度（2 / 5，只有一行）', 2),
   queueToast(
     'queue-kept',

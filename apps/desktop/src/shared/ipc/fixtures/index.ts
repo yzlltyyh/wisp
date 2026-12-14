@@ -1245,9 +1245,10 @@ export const ToastPayload__queue = {
   "paste_key": "⌘V",
   "queue": {
     "active": true,
-    "index": 2,
+    "index": 1,
     "total": 5
-  }
+  },
+  "queue_back_key": "⌃⌘Z"
 } satisfies T.ToastPayload
 
 export const ToastPayload__queue_kept = {
@@ -1794,6 +1795,7 @@ export const SettingsSnapshot = {
     },
     "hotkeys": {
       "bindings": {},
+      "clipboard_extra_shortcut": false,
       "bobber": {
         "enabled": false
       },
@@ -2758,6 +2760,7 @@ export const Settings = {
   },
   "hotkeys": {
     "bindings": {},
+    "clipboard_extra_shortcut": false,
     "bobber": {
       "enabled": false
     },
@@ -2954,6 +2957,7 @@ export const HotkeySettings = {
     "translate_selection": "Alt+KeyD",
     "clipboard": "none"
   },
+  "clipboard_extra_shortcut": false,
   "bobber": {
     "enabled": true
   },

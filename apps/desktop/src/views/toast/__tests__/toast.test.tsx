@@ -201,13 +201,19 @@ describe('读屏', () => {
 })
 
 /** 连续粘贴进度的 toast（Rust 不激活地显示在屏幕角落） */
-function mountQueue(index: number, total: number, active = index < total) {
+function mountQueue(
+  index: number,
+  total: number,
+  active = index < total,
+  back: string | null = '⌃⌘Z',
+) {
   const props = viewProps<'toast'>(
     {
       kind: 'toast',
       reason: 'copy_only',
       paste_key: '⌘V',
       queue: { active, index, total },
+      queue_back_key: back,
     },
     { focused: false },
   )
@@ -222,11 +228,18 @@ describe('连续粘贴的进度', () => {
       t('clipboard.queue.progress', { index: 1, total: 5 }),
     )
     expect(screen.getByTestId('toast-detail').textContent).toBe(
-      t('clipboard.queue.next', { key: '⌘V' }),
+      t('clipboard.queue.next', { key: '⌘V', back: t('clipboard.queue.back_key', { key: '⌃⌘Z' }) }),
     )
     const view = screen.getByTestId('view-toast')
     expect(view.getAttribute('data-reason')).toBe('queue')
     expect(view.hasAttribute('data-single')).toBe(false)
+  })
+
+  it('退回键注册失败时只提示菜单入口，不误报快捷键', () => {
+    mountQueue(1, 5, true, null)
+    const detail = screen.getByTestId('toast-detail').textContent
+    expect(detail).toContain(t('clipboard.queue.back_menu'))
+    expect(detail).not.toContain('⌃⌘Z')
   })
 
   it('之后的进度只有一行（原地替换，不重复说明），停留 1.6 s', () => {

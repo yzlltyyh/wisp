@@ -94,7 +94,7 @@ import {
   type HintMode,
 } from './actions'
 import { ClipList } from './ClipList'
-import { filterMenuItems } from './filters'
+import { FILTER_ICONS, filterMenuItems } from './filters'
 import { keepSearchFocus, useRefocusWhenShown, useTypeToSearch } from './focus'
 import { nextClockDelay, warmRowTimeFormats } from './format'
 import { loadClipboardMessages } from './i18n'
@@ -257,10 +257,8 @@ export function ClipboardView(props: ViewProps<'clipboard'>) {
     // oxlint-disable-next-line react/exhaustive-deps
   }, [])
 
-  // 订阅列表的各个来源（任一变化都重新取行）；行本身由 rowsOf 按 store 缓存
-  useStore(store, (s) => s.all)
-  useStore(store, (s) => s.filtered)
-  useStore(store, (s) => s.search)
+  // 直接订阅键盘导航也使用的行缓存。折叠收藏时即使选中的最近条目没变，列表、序号与高度也要一起更新。
+  const rows = useStore(store, (s) => rowsOf(store, s))
   const query = useStore(store, (s) => s.query)
   const filter = useStore(store, (s) => s.filter)
   const now = useStore(store, (s) => s.now)
@@ -277,7 +275,6 @@ export function ClipboardView(props: ViewProps<'clipboard'>) {
   // Space 的含义（预览 / 空格）：提示条与悬停卡片的键帽跟着它变；浏览意图下正在检索时隐藏插入点（按键此刻作用于列表）
   const spacePreviews = useStore(store, spaceOpensPreview)
   const browsing = useStore(store, (s) => s.browse && isSearching(s))
-  const rows = rowsOf(store)
   const offsets = useMemo(() => rowOffsets(rows), [rows])
   const empty = rows.length === 0
   // 记录状态（优先级：历史库不可用 > 监听装不上 > 设置里关闭了监听 > 已暂停）：横幅告诉用户新的复制不会被记录，免得
@@ -503,8 +500,8 @@ export function ClipboardView(props: ViewProps<'clipboard'>) {
     input.addEventListener('beforeinput', onBeforeInput)
     return () => input.removeEventListener('beforeinput', onBeforeInput)
   }, [store, runner])
-  // 头部的图标按钮（注册表的 toolbar 界面）：面板是交接到悬浮窗的钉子，悬浮窗是置顶、关闭；连续粘贴进行中多一个「结束」
-  useStore(store, (s) => s.queue?.active === true)
+  // 队列存在时显示退回和结束，只有退到第一条之前才需要更新退回按钮的可用性。
+  const canGoBack = useStore(store, (s) => (s.queue ? s.queue.index > 0 : null))
   const toolbar = runner.entries('toolbar', runner.ctx('toolbar', null), t)
   // ⋯ 菜单里有「清空历史…」：打开菜单时让菜单里的操作做准备（先读清空会不会同步到其他设备；打开面板时不读设置）
   const moreOpen = moreMenu !== null
@@ -594,7 +591,11 @@ export function ClipboardView(props: ViewProps<'clipboard'>) {
             cmd.setQuery('')
             searchRef.current?.focus({ preventScroll: true })
           }}
-          placeholder={t('clipboard.search.placeholder')}
+          placeholder={t(
+            canGoBack === null
+              ? 'clipboard.search.placeholder'
+              : 'clipboard.search.short_placeholder',
+          )}
           aria-label={t('clipboard.a11y.search')}
           // 悬浮窗平时不抢焦点：点进搜索框（或它拿到焦点）时才临时可聚焦，面板里什么都不做。焦点离开窗口（切到别的
           // 应用、Esc 交还）时恢复不可聚焦——否则之后每次点条目都会抢走目标应用的前台；焦点只是移到窗口里别的输入框
@@ -662,6 +663,7 @@ export function ClipboardView(props: ViewProps<'clipboard'>) {
           onClick={() => setFilterMenu((v) => (v ? null : 'pointer'))}
           data-testid="clip-filter"
         >
+          <Icon icon={FILTER_ICONS[filter]} size={14} className="clip-filter-icon" />
           <FilterLabel filter={filter} t={t} />
         </Chip>
         {toolbar.map((e) => (

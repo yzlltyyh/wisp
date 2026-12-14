@@ -16,7 +16,8 @@
     "rename": "Favorite name"
   },
   "search": {
-    "placeholder": "Search clipboard history"
+    "placeholder": "Search clipboard",
+    "short_placeholder": "Search"
   },
   "filter": {
     "all": "All",
@@ -224,7 +225,10 @@
   },
   "queue": {
     "progress": "Pasting in sequence · {index} / {total}",
-    "next": "Press {key} for next item · Esc to stop",
+    "next": "{key} next · {back} · Esc to stop",
+    "back_key": "{key} back",
+    "back_menu": "back via menu bar",
+    "back_tray": "back via tray",
     "done": "Finished pasting in sequence",
     "stopped": "Stopped pasting in sequence",
     "kept": "No text field detected — item {n} kept for next paste",

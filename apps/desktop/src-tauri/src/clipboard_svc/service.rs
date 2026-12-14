@@ -214,6 +214,7 @@ impl ClipboardService {
             recording,
             favorites_collapsed: self.favorites_collapsed(),
             queue_unavailable: self.engine.queue_unavailable(),
+            queue: self.queue_status(),
         }
     }
 
@@ -241,6 +242,11 @@ impl ClipboardService {
     /// 为 None
     pub async fn queue_back(&self) -> Result<Option<QueueStatus>, IpcError> {
         self.blocking(|e| e.queue_back()).await
+    }
+
+    /// 来自托盘或全局快捷键，在工作线程上退回并推送进度。
+    pub fn queue_back_later(&self) {
+        self.engine.queue_back_later();
     }
 
     /// 连续粘贴跳过一条（下一次粘贴键直接粘贴再下一条；跳过最后一条时结束）。返回新的进度；没有队列、粘贴进行中时为 None

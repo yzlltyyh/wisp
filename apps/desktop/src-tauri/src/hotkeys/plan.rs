@@ -3,20 +3,46 @@
 //!
 //! 规则：
 //! - 候选：`none` → 无；`default` → [首选, 备选]（只有默认值才回退）；自定义组合与风格快捷键 → [组合]；
-//! - 两轮认领：先给显式绑定（自定义组合、风格快捷键）认领，再给 `default` 认领——默认值的回退不会抢走用户显式选择的键；
+//! - 显式绑定（自定义组合、风格快捷键）优先于默认值，macOS 的剪贴板备用入口最后尝试，避免影响原来的绑定。
 //! - 判定失败的原因（依次）：已被本轮其他目标认领 → 与自身重复；静态表禁止级 → 系统保留；命中 CopySymbolicHotKeys
 //!   → 系统快捷键；插件注册失败 → 被占用（AlreadyRegistered）/ 被拒绝（其他错误）；
-//! - **先注册新键、再注销旧键**：已经由本进程持有的组合直接沿用（不重复注册），全部认领完成后才注销不再需要的旧组合；
-//!   注册失败不影响仍在工作的旧键。
+//! - 改键时先注册新键再注销旧键，直接沿用已持有的组合。恢复 macOS 可能停止分发的 Option 组合时才逐个重新注册。
 
 use std::collections::BTreeMap;
 
 use wisp_platform::common::combo::Combo;
-use wisp_types::defaults::hotkey_default;
+use wisp_types::defaults::{MACOS_CLIPBOARD_EXTRA as CLIPBOARD_EXTRA, hotkey_default};
 use wisp_types::{Binding, HotkeyAction, HotkeySettings, HotkeyState, HotkeyStatus, HotkeyTarget, OsKind, Style};
 
 use super::conflicts;
 use super::display::display;
+
+/// 只在连续粘贴期间借用，保留应用自己的撤销键。
+pub const QUEUE_BACK: &str = "Control+Super+KeyZ";
+
+/// 用户给特定应用设置的复制、粘贴键优先，避免辅助快捷键拦下 Wisp 自己发出的按键。
+pub fn mapped(os: OsKind, settings: &HotkeySettings, combo: &str) -> bool {
+    settings
+        .app_keymaps
+        .iter()
+        .filter(|m| m.os == os)
+        .flat_map(|m| [m.copy.as_deref(), m.paste.as_deref()])
+        .flatten()
+        .any(|raw| canonical(raw).as_deref() == Some(combo))
+}
+
+pub fn clipboard_extra(os: OsKind, settings: &HotkeySettings) -> bool {
+    os == OsKind::Macos && settings.clipboard_extra_shortcut && !mapped(os, settings, CLIPBOARD_EXTRA)
+}
+
+/// 仅带 Option 或 Option+Shift 的组合会走 macOS 的字符输入路径。
+pub(super) fn option_only(combo: &str) -> bool {
+    Combo::parse(combo).is_some_and(|c| c.modifiers.alt && !c.modifiers.control && !c.modifiers.super_key)
+}
+
+pub fn needs_option_watch(os: OsKind, wants: &[Want]) -> bool {
+    os == OsKind::Macos && wants.iter().flat_map(|w| &w.candidates).any(|c| option_only(c))
+}
 
 /// 注册失败的原因
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -90,6 +116,8 @@ pub struct Want {
     pub binding: Binding,
     /// 候选组合（规范串）
     pub candidates: Vec<String>,
+    /// 普通绑定都认领完后才尝试的并行入口
+    pub extra: Option<&'static str>,
     /// 绑定是 `default`（只有它会回退到备选）
     pub is_default: bool,
     /// 绑定串无法解析（手改的 styles.json）；此时 candidates 为空
@@ -119,16 +147,19 @@ pub fn wants(os: OsKind, hotkeys: &HotkeySettings, styles: &[Style]) -> Vec<Want
                     target,
                     binding,
                     candidates: Vec::new(),
+                    extra: None,
                     is_default: false,
                     invalid: false,
                 };
             }
+            let extra = (action == HotkeyAction::Clipboard && clipboard_extra(os, hotkeys)).then_some(CLIPBOARD_EXTRA);
             if binding.is_default() {
                 let d = hotkey_default(os, action);
                 return Want {
                     target,
                     binding,
                     candidates: vec![d.primary.to_owned(), d.fallback.to_owned()],
+                    extra,
                     is_default: true,
                     invalid: false,
                 };
@@ -137,6 +168,7 @@ pub fn wants(os: OsKind, hotkeys: &HotkeySettings, styles: &[Style]) -> Vec<Want
             Want {
                 target,
                 invalid: c.is_none(),
+                extra: extra.filter(|_| c.is_some()),
                 candidates: c.into_iter().collect(),
                 binding,
                 is_default: false,
@@ -150,6 +182,7 @@ pub fn wants(os: OsKind, hotkeys: &HotkeySettings, styles: &[Style]) -> Vec<Want
         let c = canonical(hotkey);
         out.push(Want {
             target: HotkeyTarget::Style { style_id: s.id.clone() },
+            extra: None,
             binding: Binding(c.clone().unwrap_or_else(|| hotkey.to_owned())),
             invalid: c.is_none(),
             candidates: c.into_iter().collect(),
@@ -164,6 +197,16 @@ pub struct Env<'a> {
     pub os: OsKind,
     /// macOS 系统快捷键（规范串）
     pub system: &'a [String],
+    /// 系统切换会话或输入源后，进程里的注册缓存不代表仍能收到 Option 快捷键。
+    pub renew_option: bool,
+}
+
+/// 临时退回键必须让位给常规绑定、系统快捷键和应用映射。外部程序占用时由注册后端拒绝。
+pub fn queue_back_allowed(wants: &[Want], env: &Env<'_>, mapped: bool) -> bool {
+    !mapped
+        && !wants.iter().any(|w| w.candidates.iter().any(|c| c == QUEUE_BACK))
+        && !env.system.iter().any(|s| canonical(s).as_deref() == Some(QUEUE_BACK))
+        && Combo::parse(QUEUE_BACK).is_some_and(|c| !conflicts::is_reserved(env.os, &c))
 }
 
 /// 某目标的状态（未注册时）
@@ -172,6 +215,7 @@ fn idle_status(w: &Want, state: HotkeyState, reason_key: Option<&str>) -> Hotkey
         target: w.target.clone(),
         binding: w.binding.clone(),
         effective: None,
+        extra: None,
         display: None,
         state,
         reason_key: reason_key.map(str::to_owned),
@@ -229,6 +273,27 @@ pub fn apply(wants: &[Want], held: &mut BTreeMap<String, HotkeyTarget>, env: &En
             let (status, transient) = claim(w, held, &mut claimed, env, reg);
             retryable |= transient;
             out[i] = Some(status);
+        }
+    }
+    // 并行入口不抢用户的普通绑定，也不因为注册失败而撤销已经生效的主键。
+    for (w, status) in wants.iter().zip(&mut out) {
+        let (Some(combo), Some(status)) = (w.extra, status) else {
+            continue;
+        };
+        if status.effective.as_deref() == Some(combo) {
+            continue;
+        }
+        if let Some(cause) = obstacle(combo, held, &claimed, env, reg) {
+            retryable |= cause.transient();
+            continue;
+        }
+        claimed.insert(combo.to_owned(), w.target.clone());
+        if status.effective.is_some() {
+            status.extra = Some(combo.to_owned());
+        } else {
+            status.effective = Some(combo.to_owned());
+            status.display = Some(display(combo, env.os));
+            status.state = HotkeyState::Fallback;
         }
     }
     let stale: Vec<String> = held.keys().filter(|c| !claimed.contains_key(*c)).cloned().collect();
@@ -292,7 +357,7 @@ pub enum Commit<E> {
 /// 给一个目标认领一个组合；返回状态与「没用上首选的原因里有可能自行消失的」
 fn claim(
     w: &Want,
-    held: &BTreeMap<String, HotkeyTarget>,
+    held: &mut BTreeMap<String, HotkeyTarget>,
     claimed: &mut BTreeMap<String, HotkeyTarget>,
     env: &Env<'_>,
     reg: &dyn Registrar,
@@ -307,6 +372,10 @@ fn claim(
     let mut last_cause = Cause::Rejected;
     let mut transient = false;
     for (i, cand) in w.candidates.iter().enumerate() {
+        // 逐个注销并立即重试，尽量缩短每个键收不到事件的间隙。注册失败仍能走原有的备选路径。
+        if env.renew_option && option_only(cand) && held.remove(cand).is_some() {
+            reg.unregister(cand);
+        }
         let cause = obstacle(cand, held, claimed, env, reg);
         match cause {
             None => {
@@ -320,6 +389,7 @@ fn claim(
                     target: w.target.clone(),
                     binding: w.binding.clone(),
                     effective: Some(cand.clone()),
+                    extra: None,
                     display: Some(display(cand, env.os)),
                     state,
                     reason_key: reason_key.map(str::to_owned),
@@ -422,7 +492,11 @@ mod tests {
     }
 
     fn env(os: OsKind) -> Env<'static> {
-        Env { os, system: &[] }
+        Env {
+            os,
+            system: &[],
+            renew_option: false,
+        }
     }
 
     /// 只取状态（多数用例不关心 retryable）
@@ -448,6 +522,156 @@ mod tests {
             .iter()
             .find(|s| s.target == HotkeyTarget::Action { action })
             .expect("动作都在状态里")
+    }
+
+    #[test]
+    fn mac_clipboard_extra_is_parallel_optional_and_released_on_disable() {
+        let os = OsKind::Macos;
+        let mut s = settings(&[]);
+        let reg = fake(&[]);
+        let mut held = BTreeMap::new();
+        apply(&wants(os, &s, &[]), &mut held, &env(os), &reg);
+        assert!(!held.contains_key(CLIPBOARD_EXTRA));
+        reg.log.borrow_mut().clear();
+        s.clipboard_extra_shortcut = true;
+        let st = apply(&wants(os, &s, &[]), &mut held, &env(os), &reg);
+        let c = state_of(&st, HotkeyAction::Clipboard);
+        assert_eq!(c.effective.as_deref(), Some("Alt+KeyV"));
+        assert_eq!(c.extra.as_deref(), Some(CLIPBOARD_EXTRA));
+        assert_eq!(held["Alt+KeyV"], held[CLIPBOARD_EXTRA]);
+        assert_eq!(*reg.log.borrow(), [format!("+{CLIPBOARD_EXTRA}")]);
+        s.clipboard_extra_shortcut = false;
+        apply(&wants(os, &s, &[]), &mut held, &env(os), &reg);
+        assert_eq!(
+            *reg.log.borrow(),
+            [format!("+{CLIPBOARD_EXTRA}"), format!("-{CLIPBOARD_EXTRA}")]
+        );
+        s.clipboard_extra_shortcut = true;
+        for other in [OsKind::Windows, OsKind::Linux] {
+            assert!(wants(other, &s, &[]).iter().all(|w| w.extra.is_none()));
+        }
+        s.bindings.insert(HotkeyAction::Clipboard, Binding::none());
+        assert!(wants(os, &s, &[]).iter().all(|w| w.extra.is_none()));
+    }
+
+    #[test]
+    fn extra_never_steals_a_key_or_disables_the_primary() {
+        let os = OsKind::Macos;
+        let mut s = settings(&[(HotkeyAction::Ocr, CLIPBOARD_EXTRA)]);
+        s.clipboard_extra_shortcut = true;
+        let mut held = BTreeMap::new();
+        let st = apply(&wants(os, &s, &[]), &mut held, &env(os), &fake(&[]));
+        assert_eq!(state_of(&st, HotkeyAction::Clipboard).extra, None);
+        assert_eq!(
+            state_of(&st, HotkeyAction::Ocr).effective.as_deref(),
+            Some(CLIPBOARD_EXTRA)
+        );
+        s.bindings.clear();
+        let ws = wants(os, &s, &[]);
+        let failed = super::apply(&ws, &mut BTreeMap::new(), &env(os), &fake(&[CLIPBOARD_EXTRA]));
+        let c = state_of(&failed.statuses, HotkeyAction::Clipboard);
+        assert!(failed.retryable);
+        assert_eq!(c.state, HotkeyState::Registered);
+        assert_eq!(c.effective.as_deref(), Some("Alt+KeyV"));
+        assert_eq!(c.extra, None);
+        let st = apply(
+            &ws,
+            &mut BTreeMap::new(),
+            &env(os),
+            &fake(&["Alt+KeyV", "Shift+Super+KeyV"]),
+        );
+        let c = state_of(&st, HotkeyAction::Clipboard);
+        assert_eq!(c.effective.as_deref(), Some(CLIPBOARD_EXTRA));
+        assert_eq!(c.state, HotkeyState::Fallback);
+        assert_eq!(c.extra, None);
+        s.bindings
+            .insert(HotkeyAction::Clipboard, Binding(CLIPBOARD_EXTRA.to_owned()));
+        let st = apply(&wants(os, &s, &[]), &mut BTreeMap::new(), &env(os), &fake(&[]));
+        assert_eq!(state_of(&st, HotkeyAction::Clipboard).extra, None);
+    }
+
+    #[test]
+    fn reset_registers_only_mac_option_keys_again() {
+        let os = OsKind::Macos;
+        let mut s = settings(&[
+            (HotkeyAction::Ocr, "Control+Alt+KeyB"),
+            (HotkeyAction::OcrTranslate, "Alt+Super+KeyN"),
+        ]);
+        s.clipboard_extra_shortcut = true;
+        let ws = wants(os, &s, &[]);
+        assert!(needs_option_watch(os, &ws));
+        assert!(!needs_option_watch(OsKind::Windows, &ws));
+        let mut held = BTreeMap::new();
+        let reg = fake(&[]);
+        let before = apply(&ws, &mut held, &env(os), &reg);
+        reg.log.borrow_mut().clear();
+        let renew = Env {
+            renew_option: true,
+            ..env(os)
+        };
+        assert_eq!(before, apply(&ws, &mut held, &renew, &reg));
+        assert!(held.contains_key(CLIPBOARD_EXTRA));
+        assert!(held.contains_key("Control+Alt+KeyB"));
+        assert!(held.contains_key("Alt+Super+KeyN"));
+        let log = reg.log.borrow();
+        assert!(log.contains(&"-Alt+KeyV".to_owned()) && log.contains(&"-Alt+Shift+KeyD".to_owned()));
+        for pair in log.chunks(2) {
+            let combo = pair[0].strip_prefix('-').expect("先注销旧键");
+            assert!(option_only(combo));
+            assert_eq!(pair[1], format!("+{combo}"));
+        }
+    }
+
+    #[test]
+    fn option_recovery_keeps_the_extra_and_falls_back_if_the_primary_is_taken() {
+        let os = OsKind::Macos;
+        let mut s = settings(&[]);
+        s.clipboard_extra_shortcut = true;
+        let ws = wants(os, &s, &[]);
+        let mut held = BTreeMap::new();
+        apply(&ws, &mut held, &env(os), &fake(&[]));
+        let reg = fake(&["Alt+KeyV"]);
+        let renew = Env {
+            renew_option: true,
+            ..env(os)
+        };
+        let st = super::apply(&ws, &mut held, &renew, &reg);
+        let c = state_of(&st.statuses, HotkeyAction::Clipboard);
+        assert!(st.retryable);
+        assert_eq!(c.effective.as_deref(), Some("Shift+Super+KeyV"));
+        assert_eq!(c.extra.as_deref(), Some(CLIPBOARD_EXTRA));
+        assert!(!held.contains_key("Alt+KeyV"));
+        assert!(!reg.log.borrow().iter().any(|line| line.contains(CLIPBOARD_EXTRA)));
+    }
+
+    #[test]
+    fn temporary_keys_respect_mappings_bindings_and_system_keys() {
+        let os = OsKind::Macos;
+        let mut s = settings(&[]);
+        let ws = wants(os, &s, &[]);
+        for platform in [os, OsKind::Windows, OsKind::Linux] {
+            assert!(queue_back_allowed(&ws, &env(platform), false));
+        }
+        s.app_keymaps.push(wisp_types::AppKeymap {
+            os,
+            app_id: "example".into(),
+            copy: Some("Super+Control+KeyV".into()),
+            paste: Some("Super+Control+KeyZ".into()),
+        });
+        s.clipboard_extra_shortcut = true;
+        assert!(!clipboard_extra(os, &s));
+        assert!(!queue_back_allowed(&ws, &env(os), mapped(os, &s, QUEUE_BACK)));
+        assert!(!mapped(OsKind::Linux, &s, QUEUE_BACK));
+        assert!(!queue_back_allowed(
+            &ws,
+            &Env {
+                system: &["Super+Control+KeyZ".into()],
+                ..env(os)
+            },
+            false
+        ));
+        s.bindings.insert(HotkeyAction::Ocr, Binding(QUEUE_BACK.into()));
+        assert!(!queue_back_allowed(&wants(os, &s, &[]), &env(os), false));
     }
 
     /// 新装（全部 default）时三端都注册首选键，状态 Registered，显示串正确
@@ -526,7 +750,10 @@ mod tests {
         let st = apply(
             &wants(os, &HotkeySettings::default(), &[]),
             &mut BTreeMap::new(),
-            &Env { os, system: &system },
+            &Env {
+                system: &system,
+                ..env(os)
+            },
             &reg,
         );
         let s = state_of(&st, HotkeyAction::Ocr);
@@ -720,8 +947,8 @@ mod tests {
             &wants(OsKind::Macos, &HotkeySettings::default(), &[]),
             &mut BTreeMap::new(),
             &Env {
-                os: OsKind::Macos,
                 system: &system,
+                ..env(OsKind::Macos)
             },
             &fake(&[]),
         );

@@ -65,10 +65,12 @@ pub fn hits(os: OsKind, running: &[Running], statuses: &[HotkeyStatus]) -> Vec<N
                 let HotkeyTarget::Action { action } = s.target else {
                     continue;
                 };
-                let Some(mine) = s.effective.as_deref().and_then(Combo::parse) else {
-                    continue;
-                };
-                if mine == theirs {
+                if [s.effective.as_deref(), s.extra.as_deref()]
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Combo::parse)
+                    .any(|mine| mine == theirs)
+                {
                     out.push(NeighborHit {
                         app_name: r.name.clone(),
                         combo: combo.clone(),
@@ -114,6 +116,7 @@ mod tests {
             target: HotkeyTarget::Action { action },
             binding: Binding::default_binding(),
             effective: Some(effective.to_owned()),
+            extra: None,
             display: None,
             state: HotkeyState::Registered,
             reason_key: None,

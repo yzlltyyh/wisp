@@ -81,6 +81,8 @@ export function AdviceBanners() {
     })
   }
   const kb = advice?.keyboard
+  if (os === 'macos' && kb?.secure_input)
+    tips.push({ id: 'secure-input', text: t('settings.hotkeys.advice_secure_input') })
   // 文案里的组合一律由 formatHotkey / formatModifiers 生成（与键帽、快捷键列表同一种写法，例如 Windows「Ctrl+Alt+A」）
   const mods = (ctrl: boolean, alt: boolean, shift: boolean) =>
     formatModifiers({ ctrl, alt, shift, meta: false }, os).join(os === 'macos' ? '' : '+')

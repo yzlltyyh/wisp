@@ -18,7 +18,8 @@
     },
     "clipboard": {
       "preferred": "Alt+KeyV",
-      "fallback": "Shift+Super+KeyV"
+      "fallback": "Shift+Super+KeyV",
+      "extra": "Control+Super+KeyV"
     }
   },
   "windows": {

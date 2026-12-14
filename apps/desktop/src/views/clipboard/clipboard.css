@@ -13,6 +13,7 @@
 
 /* ---- 头部：大号无边框搜索 · 过滤 · ⋯ ---- */
 .clip-head {
+  container: clip-head / inline-size;
   display: flex;
   flex: none;
   align-items: center;
@@ -25,6 +26,19 @@
 .clip-head .ui-search {
   flex: 1;
   min-width: 0;
+}
+/* 窄窗口中给退回、结束和搜索留出空间，切换筛选时保持工具栏位置不变。 */
+.clip-filter-icon,
+.clip-head .ui-field-trailing:empty {
+  display: none;
+}
+@container clip-head (max-width: 356px) {
+  .clip-head .clip-filter-icon {
+    display: block;
+  }
+  .clip-head .clip-filter-label {
+    display: none;
+  }
 }
 /* 检索超过一瞬间才显示转圈（大多数检索 < 50 ms，不闪）：叠在放大镜的位置上，不占位——清除按钮与过滤 Chip 在
    检索过程中一动不动。转圈先以透明挂载（data-on 之前），与放大镜在同一次样式计算里、同一时长与曲线交叉淡入 / 淡出 */
@@ -328,12 +342,17 @@
   color: var(--fg-2);
   user-select: none;
 }
-/* 「收藏」分组的标题是折叠按钮：外观与普通分组标题相同（文字与「最近」对齐），折叠时跟着条数，箭头在最后、随折叠转向 */
+/* 整行标题都能点，条数出现时箭头移位也不改变点击范围。 */
+.clip-group[data-group='pinned'] {
+  padding: 0;
+}
 .clip-group-toggle {
-  display: inline-flex;
+  display: flex;
+  flex: 1;
   align-items: center;
   gap: 4px;
-  padding: 0;
+  height: 100%;
+  padding: 4px 14px 0;
   border: 0;
   font: inherit;
   color: inherit;

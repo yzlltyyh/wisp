@@ -37,6 +37,7 @@ use super::icon::{Dot, Variant};
 /// 菜单项 id
 pub mod ids {
     pub const STATUS: &str = "status";
+    pub const QUEUE_BACK: &str = "queue_back";
     pub const TRANSLATE_SELECTION: &str = "translate_selection";
     pub const TRANSLATE_INPUT: &str = "translate_input";
     pub const OCR: &str = "ocr";
@@ -238,9 +239,18 @@ pub struct MenuModel {
 }
 
 impl MenuModel {
-    /// 结构相同（语言、固定窗口项、立即同步项、加速键），可以原地更新而不必重建
+    /// 队列结束才收起退回项，退到开头时原地禁用，避免菜单其他项移到指针下方。
+    fn queue_back(&self) -> Option<bool> {
+        match self.status {
+            TrayStatus::Queue { index, .. } => Some(index > 0),
+            _ => None,
+        }
+    }
+
+    /// 结构相同（语言、连续粘贴项、固定窗口项、立即同步项、加速键），可以原地更新而不必重建
     pub fn same_structure(&self, other: &Self) -> bool {
         self.lang == other.lang
+            && self.queue_back().is_some() == other.queue_back().is_some()
             && self.show_pinned == other.show_pinned
             && self.sync_enabled == other.sync_enabled
             && self.accelerators == other.accelerators
@@ -309,6 +319,7 @@ pub fn current_lang(app: &tauri::AppHandle) -> Lang {
 pub struct BuiltMenu {
     pub menu: Menu<tauri::Wry>,
     pub status: IconMenuItem<tauri::Wry>,
+    pub queue_back: Option<MenuItem<tauri::Wry>>,
     pub pause: CheckMenuItem<tauri::Wry>,
 }
 
@@ -376,6 +387,13 @@ pub fn build(app: &tauri::AppHandle, m: &MenuModel) -> tauri::Result<BuiltMenu> 
 
     let menu = Menu::new(app)?;
     menu.append(&status)?;
+    let queue_back = if let Some(enabled) = m.queue_back() {
+        let item = MenuItem::with_id(app, ids::QUEUE_BACK, t("tray.queue_back"), enabled, None::<&str>)?;
+        menu.append(&item)?;
+        Some(item)
+    } else {
+        None
+    };
     menu.append(&sep()?)?;
     for item in &actions {
         menu.append(item)?;
@@ -395,7 +413,12 @@ pub fn build(app: &tauri::AppHandle, m: &MenuModel) -> tauri::Result<BuiltMenu> 
     menu.append(&check_update)?;
     menu.append(&sep()?)?;
     menu.append(&quit)?;
-    Ok(BuiltMenu { menu, status, pause })
+    Ok(BuiltMenu {
+        menu,
+        status,
+        queue_back,
+        pause,
+    })
 }
 
 /// 带加速键（只用于显示）的菜单项：加速键解析失败（例如平台不支持的键名）时退回无加速键
@@ -418,6 +441,11 @@ pub fn update_in_place(built: &BuiltMenu, m: &MenuModel) -> tauri::Result<()> {
     built.status.set_text(m.status.label(m.lang))?;
     built.status.set_enabled(m.status.actionable())?;
     built.status.set_icon(Some(status_dot(&m.status)))?;
+    if let (Some(back), Some(enabled)) = (&built.queue_back, m.queue_back())
+        && back.is_enabled()? != enabled
+    {
+        back.set_enabled(enabled)?;
+    }
     if built.pause.is_checked()? != m.paused {
         built.pause.set_checked(m.paused)?;
     }
@@ -449,6 +477,12 @@ pub fn on_event(app: &tauri::AppHandle, ev: &MenuEvent) {
                 None => return,
             },
         },
+        ids::QUEUE_BACK => {
+            if let Some(state) = app.try_state::<AppState>() {
+                state.clipboard.queue_back_later();
+            }
+            return;
+        }
         ids::TRANSLATE_SELECTION => action(HotkeyAction::TranslateSelection),
         ids::TRANSLATE_INPUT => action(HotkeyAction::TranslateInput),
         ids::OCR => action(HotkeyAction::Ocr),
@@ -572,6 +606,27 @@ mod tests {
     }
 
     #[test]
+    fn back_item_only_changes_structure_at_queue_boundaries() {
+        let idle = MenuModel {
+            lang: Lang::ZhCn,
+            status: TrayStatus::Ok,
+            paused: false,
+            show_pinned: false,
+            sync_enabled: false,
+            accelerators: Default::default(),
+        };
+        let mut active = idle.clone();
+        active.status = TrayStatus::Queue { index: 1, total: 3 };
+        assert!(!idle.same_structure(&active));
+        assert_eq!(idle.queue_back(), None);
+        assert_eq!(active.queue_back(), Some(true));
+        let mut rewound = active.clone();
+        rewound.status = TrayStatus::Queue { index: 0, total: 3 };
+        assert!(active.same_structure(&rewound));
+        assert_eq!(rewound.queue_back(), Some(false));
+    }
+
+    #[test]
     fn clear_dialog_offers_keep_pinned_clear_all_and_cancel() {
         let (keep, all) = ("Clear (Keep Favorites)", "Clear All");
         let c = |r: MessageDialogResult| clear_choice(&r, keep, all);
@@ -588,6 +643,7 @@ mod tests {
             target: HotkeyTarget::Action { action },
             binding: Binding::default_binding(),
             effective: effective.map(str::to_owned),
+            extra: None,
             display: None,
             state,
             reason_key: None,

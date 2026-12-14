@@ -16,7 +16,8 @@
     "rename": "收藏名称"
   },
   "search": {
-    "placeholder": "搜索剪贴板历史"
+    "placeholder": "搜索剪贴板历史",
+    "short_placeholder": "搜索"
   },
   "filter": {
     "all": "全部",
@@ -224,7 +225,10 @@
   },
   "queue": {
     "progress": "连续粘贴 · {index} / {total}",
-    "next": "按 {key} 粘贴下一条 · Esc 结束",
+    "next": "{key} 下一条 · {back} · Esc 结束",
+    "back_key": "{key} 退回",
+    "back_menu": "从菜单栏退回",
+    "back_tray": "从托盘退回",
     "done": "连续粘贴已完成",
     "stopped": "连续粘贴已结束",
     "kept": "未检测到输入框，第 {n} 条留待下次粘贴",

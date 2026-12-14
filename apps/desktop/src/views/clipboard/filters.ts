@@ -10,7 +10,7 @@ import type { MenuEntry } from '../../shared/ui'
 import { FILTERS } from './model'
 
 /** 每个过滤的图标（与列表行的类型图标一致；「全部」用列表图标，「收藏」用星标） */
-const FILTER_ICONS: Record<ClipFilter, LucideIcon> = {
+export const FILTER_ICONS: Record<ClipFilter, LucideIcon> = {
   all: LayoutList,
   favorite: Star,
   text: Type,

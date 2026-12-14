@@ -24,8 +24,8 @@
 //!
 //! # 结束
 //! 队列用完、Esc（队列期间注册全局 Esc）、用户取消（视图里的按钮、托盘状态行）、10 分钟没有按过粘贴键、会话锁定 /
-//! 切到安全桌面（平台层的 `SessionLocked`）、钩子装不上或重放失败。结束时立刻卸载钩子与全局 Esc——粘贴键绝不会在
-//! 队列之外被拦下。无操作的超时是一次性定时器（同一时刻只有一个），到点时按墙钟核对；系统睡眠让定时器迟到时，
+//! 切到安全桌面（平台层的 `SessionLocked`）、钩子装不上或重放失败。结束时立刻卸载粘贴钩子，释放队列使用的 Esc 与退回键。
+//! 无操作的超时是一次性定时器（同一时刻只有一个），到点时按墙钟核对。系统睡眠让定时器迟到时，
 //! 醒来后的第一次粘贴键按墙钟判定已经超时，同样结束并照常放行这次按键。
 //!
 //! # 并发
@@ -35,6 +35,7 @@
 //! # 隐私
 //! 日志只记条数、序号、结束原因，以及焦点判定的类别与耗时；不记条目内容、应用名与窗口标题。
 
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use parking_lot::Mutex;
@@ -172,7 +173,7 @@ impl Engine {
         self.queue.inner.lock().run.as_ref().map(Run::status)
     }
 
-    /// 开始连续粘贴：立即经 `host`（调用窗口的宿主）粘贴第一条，再装上拦下粘贴键的钩子与全局 Esc。已有队列时先结束它。
+    /// 开始连续粘贴：立即经 `host`（调用窗口的宿主）粘贴第一条，再安装粘贴钩子和临时快捷键。已有队列时先结束它。
     /// 第一条粘贴失败时不开始（错误原样返回）；只有一条时粘贴完就结束。**会阻塞**
     pub(crate) fn queue_start(
         &self,
@@ -291,8 +292,22 @@ impl Engine {
                 total: u32::try_from(total).unwrap_or(u32::MAX),
             });
         };
-        self.host.queue_escape_guard(true);
+        self.host.queue_shortcuts(epoch, true);
+        // 注册要与主线程往返，这时退回、下一条甚至结束可能已经发生，不能再用起始进度覆盖它们。
+        let current = {
+            let g = self.queue.inner.lock();
+            g.run.as_ref().filter(|r| r.epoch == epoch).map(Run::status)
+        };
+        let Some(current) = current else {
+            return Ok(QueueStatus {
+                active: false,
+                ..status
+            });
+        };
         self.arm_idle_timer();
+        if current != status {
+            return Ok(current);
+        }
         log::info!("sequential paste started: {total} item(s), first pasted={pasted} kept={kept}");
         // 第一条只复制时 Rust 已经弹了说明原因的 toast：不拿进度把它换掉。判断落空时没有那条说明，提示这一条留着
         let toast = if kept {
@@ -304,7 +319,7 @@ impl Engine {
         Ok(status)
     }
 
-    /// 结束进行中的队列（没有时什么都不做）：卸载钩子与全局 Esc，推送结束。**会阻塞**（卸载钩子要等钩子线程）
+    /// 结束进行中的队列（没有时什么都不做）：卸载钩子与临时快捷键，推送结束。**会阻塞**（卸载钩子要等钩子线程）
     pub(crate) fn queue_end(&self, why: QueueEnd) {
         let run = self.queue.inner.lock().run.take();
         self.finish_run(run, why, None);
@@ -318,15 +333,41 @@ impl Engine {
         handled
     }
 
-    /// 退回一条（悬浮窗工具栏、⌘K、⋯ 菜单）：刚粘贴出去的那一条重新排到下一次粘贴键；那一条本来就还没粘贴出去（留着、
+    /// 退回一条：刚粘贴出去的那一条重新排到下一次粘贴键；那一条本来就还没粘贴出去（留着、
     /// 第一条只复制、刚退回过）时再往前退一条。纯状态变更、不碰剪贴板：剪贴板里还是那一条时下一次只重放，否则（更早的
     /// 一条、期间复制过别的）下一次先重新写入。没有队列、粘贴进行中、已经退到第一条之前时什么都不做，返回 None；否则
     /// 返回新的进度。**会阻塞**（进度提示要与主线程往返）
     pub(crate) fn queue_back(&self) -> Option<QueueStatus> {
+        self.queue_back_for(None)
+    }
+
+    /// 全局快捷键与托盘回调不能等进度提示。投递时记下队列，避免旧操作退回刚开始的新队列。
+    pub(crate) fn queue_back_later(self: &Arc<Self>) {
+        let Some(epoch) = self
+            .queue
+            .inner
+            .lock()
+            .run
+            .as_ref()
+            .filter(|r| !r.busy)
+            .map(|r| r.epoch)
+        else {
+            return;
+        };
+        let engine = Arc::clone(self);
+        self.exec.blocking(Box::new(move || {
+            engine.queue_back_for(Some(epoch));
+        }));
+    }
+
+    fn queue_back_for(&self, epoch: Option<u64>) -> Option<QueueStatus> {
         let now = self.host.now_ms();
         let status = {
             let mut g = self.queue.inner.lock();
-            let run = g.run.as_mut().filter(|r| !r.busy)?;
+            let run = g
+                .run
+                .as_mut()
+                .filter(|r| !r.busy && epoch.is_none_or(|id| id == r.epoch))?;
             if run.pasted {
                 run.pasted = false;
             } else if run.loaded > 0 {
@@ -393,7 +434,10 @@ impl Engine {
         // 先卸载钩子：之后的粘贴键一律照常交给应用
         drop(run.hook.take());
         if had_hook {
-            self.host.queue_escape_guard(false);
+            self.host.queue_shortcuts(run.epoch, false);
+        }
+        if self.queue.inner.lock().epoch != run.epoch {
+            return;
         }
         log::info!("sequential paste ended ({why:?}) at {}/{}", status.index, status.total);
         // 粘贴完最后一条时同样提示一次（「连续粘贴 · 5 / 5」）；其余结束方式只推送状态
@@ -680,6 +724,7 @@ impl Engine {
             paste_key: self.paste_key_label(None),
             queue: Some(status),
             queue_note: note,
+            queue_back_key: None,
         }
     }
 }

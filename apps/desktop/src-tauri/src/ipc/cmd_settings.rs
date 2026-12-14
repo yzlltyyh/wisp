@@ -30,7 +30,16 @@ pub async fn settings_patch(
     validate_settings_patch(&patch)?;
     check_sync_patch(&patch)?;
     let settings = Arc::clone(&app_state.settings);
-    run_blocking(move || settings.patch(patch).map(|_| ())).await?;
+    let hotkeys = patch.get("hotkeys").map(|_| Arc::clone(&app_state.hotkeys));
+    run_blocking(move || {
+        settings.patch(patch)?;
+        // 返回开关已打开的快照时一并带上注册结果，避免把尚未处理的备用键误报成冲突。
+        if let Some(hotkeys) = hotkeys {
+            hotkeys.sync_bindings();
+        }
+        Ok(())
+    })
+    .await?;
     Ok(app_state.settings.snapshot(crate::app::runtime_info(&app, &app_state)))
 }
 

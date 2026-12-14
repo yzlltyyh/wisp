@@ -201,6 +201,9 @@ fn app_icon_and_names() {
 fn hotkey_env_falls_back_off_main_thread() {
     let p = platform();
     let started = Instant::now();
+    // 无法在主线程查询时，不能把未知状态当成安全输入已关闭，也不能留下半装好的监听。
+    assert_eq!(p.hotkey_env.secure_input_enabled(), None);
+    assert!(p.hotkey_env.watch_hotkey_reset(Arc::new(|| {})).is_none());
     // 测试线程不是主线程：CopySymbolicHotKeys / TIS 不能调用，返回空表与默认值，且不阻塞
     let hotkeys = p.hotkey_env.system_hotkeys();
     assert!(

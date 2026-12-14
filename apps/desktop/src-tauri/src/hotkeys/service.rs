@@ -33,10 +33,10 @@ use wisp_types::{
 };
 
 use super::conflicts::{self, CheckEnv, Taken};
-use super::dispatch::{Dispatch, KeyStep};
+use super::dispatch::{Dispatch, KeyStep, Route};
 use super::esc_guard::{ESCAPE, EscAction, EscGuard};
 use super::neighbors::{self, Running};
-use super::plan::{self, Commit, Env, RegError, Registrar};
+use super::plan::{self, Commit, Env, QUEUE_BACK, RegError, Registrar};
 use super::recorder;
 use super::triggers::{self, Desired};
 use crate::app::i18n;
@@ -56,6 +56,8 @@ const STARTUP_NEIGHBOR_DELAY: Duration = Duration::from_secs(5);
 const NEIGHBOR_TTL: Duration = Duration::from_secs(2);
 /// `hotkey_status` 顺便重试注册的最小间隔（设置页、引导页频繁取状态时不反复与主线程往返、反复注册注定失败的键）
 const RETRY_THROTTLE: Duration = Duration::from_secs(5);
+/// 唤醒、切回会话和切换输入源常常连着到达，等系统完成切换再合并处理一次。
+const OPTION_RESET_DELAY: Duration = Duration::from_millis(350);
 /// 扩展触发因 `HookError::Other`（例如 tap 线程启动超时）没装上时，隔多久自动重试一次（每组输入只重试一次）
 #[cfg(feature = "mouse-hook")]
 const EXT_RETRY_DELAY: Duration = Duration::from_secs(3);
@@ -64,13 +66,17 @@ const EXT_RETRY_DELAY: Duration = Duration::from_secs(3);
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Inputs {
     bindings: BTreeMap<HotkeyAction, Binding>,
+    clipboard_extra: bool,
+    queue_back_mapped: bool,
     styles: Vec<(String, Option<String>)>,
 }
 
 impl Inputs {
-    fn of(h: &HotkeySettings, styles: &[Style]) -> Self {
+    fn of(os: OsKind, h: &HotkeySettings, styles: &[Style]) -> Self {
         Self {
             bindings: h.bindings.clone(),
+            clipboard_extra: plan::clipboard_extra(os, h),
+            queue_back_mapped: plan::mapped(os, h, QUEUE_BACK),
             styles: styles
                 .iter()
                 .filter(|s| s.hotkey.is_some())
@@ -80,11 +86,22 @@ impl Inputs {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Refresh {
+    IfChanged,
+    Force,
+    Recover,
+}
+
 /// 注册状态（`reg` 锁）
 #[derive(Default)]
 struct RegState {
     /// 当前持有的注册：规范串 → 目标
     held: BTreeMap<String, HotkeyTarget>,
+    /// 临时退回键不与普通绑定、系统快捷键或应用映射冲突
+    queue_back_allowed: bool,
+    /// 仅在配置了可能受安全输入影响的组合时订阅系统通知，移除最后一个组合时自动注销。
+    option_watch: Option<wisp_platform::HookHandle>,
     /// 录制中（全部注销）
     suspended: bool,
     /// 上次应用的输入
@@ -100,6 +117,21 @@ struct RegState {
 struct Routes {
     by_id: HashMap<u32, HotkeyTarget>,
     esc_id: Option<u32>,
+    queue_back_id: Option<u32>,
+}
+
+impl Routes {
+    fn get(&self, id: u32) -> Option<Route> {
+        if let Some(target) = self.by_id.get(&id) {
+            Some(Route::Target(target.clone()))
+        } else if self.esc_id == Some(id) {
+            Some(Route::Esc)
+        } else if self.queue_back_id == Some(id) {
+            Some(Route::QueueBack)
+        } else {
+            None
+        }
+    }
 }
 
 /// 注册后端：快捷键插件（macOS / Windows），或平台层的 `KeyGrab`（Linux X11）
@@ -224,6 +256,7 @@ pub struct HotkeyService {
     neighbors: Mutex<Option<(Instant, Vec<Running>)>>,
     started: AtomicBool,
     watchdog: AtomicBool,
+    option_reset_pending: AtomicBool,
 }
 
 impl HotkeyService {
@@ -254,6 +287,7 @@ impl HotkeyService {
             neighbors: Mutex::new(None),
             started: AtomicBool::new(false),
             watchdog: AtomicBool::new(false),
+            option_reset_pending: AtomicBool::new(false),
         })
     }
 
@@ -294,19 +328,23 @@ impl HotkeyService {
         }
     }
 
-    /// 按当前设置重新注册（`force` = 即使输入没变也重做）。**阻塞**
-    fn reconcile(&self, force: bool) -> Vec<HotkeyStatus> {
+    /// 按当前设置注册。只有系统通知和手动重试需要恢复可能已失效的 Option 组合。**阻塞**
+    fn reconcile(&self, refresh: Refresh) -> Vec<HotkeyStatus> {
         let mut reg = self.reg.lock();
         let settings = self.settings.get();
         let styles = self.settings.styles();
-        let inputs = Inputs::of(&settings.hotkeys, &styles);
-        if !force && reg.inputs.as_ref() == Some(&inputs) {
+        let inputs = Inputs::of(self.os, &settings.hotkeys, &styles);
+        let unchanged = reg.inputs.as_ref() == Some(&inputs);
+        if refresh == Refresh::IfChanged && unchanged {
             return self.status();
         }
         let wants = plan::wants(self.os, &settings.hotkeys, &styles);
+        let mut renew_option = false;
         let statuses = match self.availability() {
             Err(reason_key) => {
                 reg.retryable = false;
+                reg.queue_back_allowed = false;
+                reg.option_watch = None;
                 plan::unavailable(&wants, reason_key)
             }
             Ok(()) if reg.suspended => {
@@ -315,29 +353,81 @@ impl HotkeyService {
                 return self.status();
             }
             Ok(()) => {
+                let watch = plan::needs_option_watch(self.os, &wants);
+                if !watch {
+                    reg.option_watch = None;
+                } else if reg.option_watch.is_none() {
+                    reg.option_watch = self.watch_option_keys();
+                }
+                // 安全输入期间系统可能有意保留按键，不能把这种情况当作注册丢失。
+                if refresh == Refresh::Recover {
+                    renew_option = watch && self.platform.hotkey_env.secure_input_enabled() == Some(false);
+                    if unchanged && !renew_option && !reg.retryable {
+                        return self.status();
+                    }
+                }
                 let system = self.system_hotkeys();
                 let env = Env {
                     os: self.os,
                     system: &system,
+                    renew_option,
                 };
+                reg.queue_back_allowed = plan::queue_back_allowed(&wants, &env, inputs.queue_back_mapped);
+                if !reg.queue_back_allowed {
+                    self.sync_queue_back(&reg);
+                }
                 let applied = plan::apply(&wants, &mut reg.held, &env, &self.registrar());
-                reg.retryable = applied.retryable;
+                reg.retryable = applied.retryable || (watch && reg.option_watch.is_none());
                 applied.statuses
             }
         };
         reg.inputs = Some(inputs);
-        self.install_routes(&reg.held);
+        self.install_routes(&reg.held, renew_option);
+        self.sync_queue_back(&reg);
         self.publish(statuses)
     }
 
+    fn watch_option_keys(&self) -> Option<wisp_platform::HookHandle> {
+        let state = self.app.try_state::<AppState>()?;
+        let weak = Arc::downgrade(&state.hotkeys);
+        self.platform.hotkey_env.watch_hotkey_reset(Arc::new(move || {
+            let Some(service) = weak.upgrade() else { return };
+            if service.option_reset_pending.swap(true, Ordering::AcqRel) {
+                return;
+            }
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(OPTION_RESET_DELAY).await;
+                tauri::async_runtime::spawn_blocking(move || {
+                    service.option_reset_pending.store(false, Ordering::Release);
+                    if !service.suspended.load(Ordering::Acquire) {
+                        service.reconcile(Refresh::Recover);
+                    }
+                });
+            });
+        }))
+    }
+
     /// 由持有的注册重建路由
-    fn install_routes(&self, held: &BTreeMap<String, HotkeyTarget>) {
+    fn install_routes(&self, held: &BTreeMap<String, HotkeyTarget>, renew_option: bool) {
         let by_id: HashMap<u32, HotkeyTarget> = held
             .iter()
             .filter_map(|(combo, target)| shortcut_id(combo).map(|id| (id, target.clone())))
             .collect();
-        self.routes.write().by_id = by_id;
-        self.dispatch.lock().reset_keys();
+        let mut routes = self.routes.write();
+        if routes.by_id != by_id {
+            routes.by_id = by_id;
+            self.dispatch.lock().reset_keys();
+        } else if renew_option {
+            // 输入源切换不应打断正在按住的退回键或其他未重新注册的组合。
+            let mut dispatch = self.dispatch.lock();
+            for id in held
+                .keys()
+                .filter(|c| plan::option_only(c))
+                .filter_map(|c| shortcut_id(c))
+            {
+                dispatch.forget_key(id);
+            }
+        }
     }
 
     /// 更新状态缓存；变化时 emit `hotkeys:changed` 并让设置快照重新广播
@@ -371,7 +461,7 @@ impl HotkeyService {
     /// 按设置注册全部快捷键（首选 → 备选 → 留空）；启动时调用一次，同时开始订阅设置变化、按设置
     /// 安装扩展触发（全部关闭时什么都不做），并在启动后的空闲时刻做一次邻居探测
     pub fn register_all(&self) -> Vec<HotkeyStatus> {
-        let statuses = self.reconcile(true);
+        let statuses = self.reconcile(Refresh::Force);
         if !self.started.swap(true, Ordering::AcqRel) {
             self.spawn_watch();
             let desired = Desired::from_settings(self.os, &self.settings.get().hotkeys)
@@ -411,8 +501,13 @@ impl HotkeyService {
 
     /// 设置（或权限、风格）变化：快捷键按差异重新注册；扩展触发在规格或权限变化时重装（**阻塞**）
     fn on_settings_changed(&self) {
-        self.reconcile(false);
+        self.sync_bindings();
         self.apply_ext_triggers();
+    }
+
+    /// 快捷键设置写入和设置订阅可能同时到达。注册锁内按输入去重，让两处都能取到生效后的状态。
+    pub(crate) fn sync_bindings(&self) {
+        self.reconcile(Refresh::IfChanged);
     }
 
     /// 启动后一次性的邻居探测（只在启动时探测一次，不轮询）
@@ -441,9 +536,7 @@ impl HotkeyService {
         self.statuses.read().clone()
     }
 
-    /// 设置页 / 引导页取状态时顺便自愈：有目标因**可能自行消失**的原因（被其他程序占用 / 被拒绝 / macOS 系统快捷键）
-    /// 没用上首选时整体重试一次（例如占用首选键的程序已经退出，此时改回首选键），且 [`RETRY_THROTTLE`] 内最多一次；
-    /// 原因是永久性的（重复、保留、无法识别——只会因设置变化而改变）或刚重试过时只读缓存。**可能阻塞**
+    /// 打开快捷键页时重试暂时失败的注册，同时给系统已不再分发的 Option 键一次恢复机会。**可能阻塞**
     pub fn status_with_retry(&self) -> Vec<HotkeyStatus> {
         if self.suspended.load(Ordering::Acquire) || self.availability().is_err() {
             return self.status();
@@ -451,13 +544,17 @@ impl HotkeyService {
         let due = {
             let mut reg = self.reg.lock();
             let now = Instant::now();
-            let due = retry_due(reg.retryable, reg.last_retry, now);
+            let due = retry_due(reg.retryable || reg.option_watch.is_some(), reg.last_retry, now);
             if due {
                 reg.last_retry = Some(now);
             }
             due
         };
-        if due { self.reconcile(true) } else { self.status() }
+        if due {
+            self.reconcile(Refresh::Recover)
+        } else {
+            self.status()
+        }
     }
 
     // ------------------------------------------------------------------ 录制与测试
@@ -478,6 +575,7 @@ impl HotkeyService {
             reg.held.clear();
             self.routes.write().by_id.clear();
             self.sync_esc();
+            self.sync_queue_back(&reg);
             let paused = plan::suspended(&self.status());
             self.publish(paused);
         }
@@ -497,7 +595,7 @@ impl HotkeyService {
             self.suspended.store(false, Ordering::Release);
         }
         self.dispatch.lock().recording_since = None;
-        self.reconcile(true);
+        self.reconcile(Refresh::Force);
         self.sync_esc();
         log::info!("hotkeys: resumed after recording");
     }
@@ -579,7 +677,7 @@ impl HotkeyService {
         };
         // 正在生效的组合 + 显式绑定（即使暂时注册失败，也仍是用户为它选的键）
         for s in self.status() {
-            if let Some(e) = &s.effective {
+            for e in [s.effective, s.extra].iter().flatten() {
                 push(&s.target, e);
             }
         }
@@ -620,7 +718,9 @@ impl HotkeyService {
             return;
         }
         let reg = self.reg.lock();
-        if reg.held.contains_key(&report.combo) {
+        if reg.held.contains_key(&report.combo)
+            || (report.combo == QUEUE_BACK && self.routes.read().queue_back_id.is_some())
+        {
             return;
         }
         let registrar = self.registrar();
@@ -669,7 +769,8 @@ impl HotkeyService {
             let mut reg = self.reg.lock();
             // 走到这里仍在录制，只可能是另一个录制器在这期间刚开始录制：这时不能恢复全局键，只写设置，那次录制结束时
             // 整体注册（返回的 Suspended 状态如实反映「全部暂停」）；Wayland 下不调用插件
-            let register_now = !reg.suspended && self.availability().is_ok();
+            let temporary = binding.as_str() == QUEUE_BACK && self.routes.read().queue_back_id.is_some();
+            let register_now = !reg.suspended && self.availability().is_ok() && !temporary;
             let r = plan::commit_binding(
                 &mut reg.held,
                 &target,
@@ -690,7 +791,7 @@ impl HotkeyService {
             }
         }
         log::info!("hotkeys: {target:?} set to {}", binding.as_str());
-        Ok(self.reconcile(true))
+        Ok(self.reconcile(Refresh::Force))
     }
 
     /// 改键前结束仍在进行的录制（录制中只写设置、不注册，返回值会是过期的 Suspended 状态）
@@ -733,10 +834,13 @@ impl HotkeyService {
     /// 五个动作全部恢复默认（风格快捷键没有默认值，不受影响）；录制中调用时先结束录制（同 [`Self::set`]）。**阻塞**
     pub fn reset_defaults(&self) -> Vec<HotkeyStatus> {
         self.end_recording_for_change("reset");
-        if let Err(e) = self.settings.update(&mut |s| s.hotkeys.bindings.clear()) {
+        if let Err(e) = self.settings.update(&mut |s| {
+            s.hotkeys.bindings.clear();
+            s.hotkeys.clipboard_extra_shortcut = false;
+        }) {
             log::warn!("hotkeys: reset to defaults failed: {}", e.message);
         }
-        self.reconcile(true)
+        self.reconcile(Refresh::Force)
     }
 
     // ------------------------------------------------------------------ 触发
@@ -757,14 +861,18 @@ impl HotkeyService {
 
     /// 两种后端共用的按键处理：查表、按住 / 去抖过滤、投递。不阻塞、不注册 / 注销
     fn on_key(&self, id: u32, pressed: bool) {
-        let (target, is_esc) = {
-            let r = self.routes.read();
-            (r.by_id.get(&id).cloned(), r.esc_id == Some(id))
-        };
-        let step = self.dispatch.lock().on_key(id, target, is_esc, pressed, Instant::now());
+        let route = self.routes.read().get(id);
+        let step = self.dispatch.lock().on_key(id, route, pressed, Instant::now());
         match step {
             KeyStep::Fire(target) => self.send(&target, TriggerOrigin::Hotkey),
             KeyStep::Echo(target) => self.emit_test_received(target),
+            KeyStep::QueueBack => {
+                if !KEY_FOCUS.held()
+                    && let Some(state) = self.app.try_state::<AppState>()
+                {
+                    state.clipboard.queue_back_later();
+                }
+            }
             KeyStep::Esc => {
                 // 不在按键回调里同步处理（隐藏面板、结束连续粘贴最终会注销 Esc，不能重入插件 / 平台后端）。先取消截图
                 // 会话，再关可见的面板，都没有时结束连续粘贴（卸载钩子会阻塞：放进阻塞线程池）
@@ -842,16 +950,46 @@ impl HotkeyService {
         self.sync_esc();
     }
 
-    /// 连续粘贴进行中注册全局 Esc（按下即结束队列）。剪贴板服务在队列开始 / 结束时调用，**阻塞**（插件与主线程往返）
-    pub fn queue_esc_guard(&self, active: bool) {
-        self.esc.lock().queue = active;
+    /// 连续粘贴期间临时注册结束与退回键。剪贴板服务在队列开始 / 结束时调用，**阻塞**（插件与主线程往返）
+    pub fn queue_shortcuts(&self, epoch: u64, active: bool) {
+        if !self.esc.lock().set_queue(epoch, active) {
+            return;
+        }
         self.sync_esc();
+        self.sync_queue_back(&self.reg.lock());
+    }
+
+    /// 只有真正注册成功才在进度提示里展示，失败时仍可通过菜单退回。
+    pub fn queue_back_key(&self) -> Option<String> {
+        self.routes.read().queue_back_id.map(|_| self.display(QUEUE_BACK))
+    }
+
+    /// 与普通快捷键的变更在同一把锁下串行，避免临时按键与用户改键相互注销。
+    fn sync_queue_back(&self, reg: &RegState) {
+        let want = reg.queue_back_allowed && !reg.suspended && self.esc.lock().queue && !KEY_FOCUS.held();
+        if want == self.routes.read().queue_back_id.is_some() {
+            return;
+        }
+        let Some(id) = shortcut_id(QUEUE_BACK) else { return };
+        if want {
+            if self.registrar().register(QUEUE_BACK).is_ok() {
+                self.dispatch.lock().forget_key(id);
+                self.routes.write().queue_back_id = Some(id);
+            }
+        } else {
+            self.routes.write().queue_back_id = None;
+            self.registrar().unregister(QUEUE_BACK);
+            self.dispatch.lock().forget_key(id);
+        }
     }
 
     /// Wisp 自己的窗口取得 / 失去键盘焦点（[`KEY_FOCUS`] 的持有状态变化之后由窗口事件转交）：连续粘贴的全局 Esc 只在
     /// 键盘焦点不在 Wisp 窗口里时注册。**阻塞**（插件与主线程往返；没有连续粘贴时不调用插件）
     pub fn key_focus_changed(&self) {
         self.sync_esc();
+        if self.esc.lock().queue {
+            self.sync_queue_back(&self.reg.lock());
+        }
     }
 
     /// 让 Esc 的注册状态符合期望。注册与注销时都忘掉 Esc 的按住状态：按 Esc 关闭面板时 Esc 往往还没松开就被注销，
@@ -1001,7 +1139,10 @@ impl HotkeyService {
     pub fn keyboard_advice(&self) -> KeyboardAdvice {
         let layout = self.platform.hotkey_env.keyboard_layouts();
         let qq_running = self.os != OsKind::Macos && neighbors::is_running(&self.recent_neighbors(), "QQ");
-        advice_for(self.os, layout, qq_running)
+        KeyboardAdvice {
+            secure_input: self.platform.hotkey_env.secure_input_enabled(),
+            ..advice_for(self.os, layout, qq_running)
+        }
     }
 
     /// 组合键的显示串（托盘菜单用），与前端 `formatHotkey` 共用 fixture
@@ -1024,6 +1165,7 @@ fn advice_for(os: OsKind, layout: wisp_platform::LayoutInfo, qq_running: bool) -
         multi_input_lang: alt_shift_taken,
         recommend_family: (layout.has_altgr && os != OsKind::Macos && !alt_shift_taken).then(|| "alt_shift".to_owned()),
         qq_running,
+        secure_input: None,
     }
 }
 
@@ -1107,9 +1249,10 @@ mod tests {
         let a = Style::custom("custom-a0000000", "a");
         let mut b = Style::custom("custom-b0000000", "b");
         let h = HotkeySettings::default();
-        assert_eq!(Inputs::of(&h, std::slice::from_ref(&a)), Inputs::of(&h, &[]));
+        let os = OsKind::Macos;
+        assert_eq!(Inputs::of(os, &h, std::slice::from_ref(&a)), Inputs::of(os, &h, &[]));
         b.hotkey = Some("Alt+KeyB".into());
-        assert_ne!(Inputs::of(&h, &[a, b]), Inputs::of(&h, &[]));
+        assert_ne!(Inputs::of(os, &h, &[a, b]), Inputs::of(os, &h, &[]));
     }
 
     #[test]
@@ -1120,6 +1263,7 @@ mod tests {
             },
             binding: Binding::default_binding(),
             effective: Some("Alt+KeyS".into()),
+            extra: None,
             display: Some("⌥S".into()),
             state: HotkeyState::Registered,
             reason_key: None,

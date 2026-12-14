@@ -48,6 +48,7 @@ unsafe extern "C" {
         unicode_string: *mut u16,
     ) -> i32;
     pub(crate) fn CopySymbolicHotKeys(out_hot_key_array: *mut CFTypeRef) -> i32;
+    pub(crate) fn IsSecureEventInputEnabled() -> u8;
 }
 
 /// `kIOPSTimeRemainingUnlimited`：接着电源（`IOPSGetTimeRemainingEstimate` 的返回值）

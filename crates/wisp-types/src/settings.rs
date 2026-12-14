@@ -137,6 +137,8 @@ lenient_struct! {
     pub struct HotkeySettings {
         /// 缺失的动作视为 "default"（按平台默认表 + 首选→备选回退）
         pub bindings: BTreeMap<HotkeyAction, Binding> => crate::lenient::map,
+        /// macOS 同时注册不依赖 Option 的剪贴板快捷键
+        pub clipboard_extra_shortcut: bool,
         pub bobber: BobberSettings,
         pub double_tap: DoubleTapSettings,
         pub mouse: MouseSettings,
@@ -151,6 +153,7 @@ impl Default for HotkeySettings {
     fn default() -> Self {
         Self {
             bindings: BTreeMap::new(),
+            clipboard_extra_shortcut: false,
             bobber: BobberSettings::default(),
             double_tap: DoubleTapSettings::default(),
             mouse: MouseSettings::default(),

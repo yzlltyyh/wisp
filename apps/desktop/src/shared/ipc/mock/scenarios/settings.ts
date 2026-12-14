@@ -21,6 +21,7 @@ import type {
   Vision,
 } from '../../types'
 import type { MockHandle } from '../index'
+import { applyClipboardExtra } from '../defaults'
 import type { MockContext, Scenario } from '../types'
 import { mockError } from '../types'
 import { offlineSummary } from '../localModels'
@@ -519,6 +520,7 @@ export function live(ctx: MockContext, options: LiveOptions = {}): MockHandle {
       JSON.stringify([state.settings.appearance, state.settings.general.ui_language])
     const before = key()
     state.settings = mergePatch(state.settings, patch)
+    applyClipboardExtra(state, ctx.boot.os)
     if (before !== key()) bus.emit('appearance:changed', appearance())
     return changed()
   })
@@ -616,6 +618,7 @@ export function live(ctx: MockContext, options: LiveOptions = {}): MockHandle {
           }
         : h,
     )
+    applyClipboardExtra(state, ctx.boot.os)
     bus.emit('hotkeys:changed', state.hotkeys)
     return state.hotkeys
   })
@@ -925,6 +928,7 @@ export const scenarios: readonly Scenario[] = [
         },
       ])
       ctx.handle('keyboard_advice', () => ({
+        secure_input: mac,
         has_altgr: ctx.boot.os === 'windows',
         multi_input_lang: false,
         recommend_family: ctx.boot.os === 'windows' ? 'alt_shift' : null,

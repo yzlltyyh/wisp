@@ -10,6 +10,7 @@
     },
     "hotkeys": {
       "bindings": {},
+      "clipboard_extra_shortcut": false,
       "bobber": {
         "enabled": false
       },

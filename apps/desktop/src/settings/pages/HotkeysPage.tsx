@@ -24,6 +24,8 @@ import type {
   OsKind,
   PermissionKind,
 } from '../../shared/ipc/types'
+import { canonicalCombo } from '../../shared/keys/combo'
+import { formatHotkey } from '../../shared/keys/formatHotkey'
 import { usePreset } from '../../shared/motion/presets'
 import {
   Badge,
@@ -48,7 +50,16 @@ import { ipcErrorText } from '../lib/errors'
 import { at } from '../lib/patch'
 import { grantPermission } from '../lib/permissions'
 import { styleName } from '../lib/styles'
-import { notify, patchSettings, setHotkeys, useRuntime, useSettings, useStyles } from '../store'
+import { CLIPBOARD_EXTRA, HOTKEY_DEFAULTS } from '../lib/hotkeyDefaults'
+import {
+  notify,
+  patchSettings,
+  setHotkeys,
+  useRuntime,
+  useSettings,
+  useSettingsStore,
+  useStyles,
+} from '../store'
 import { relaunchSafely } from '../lib/writes'
 
 const ACTIONS: readonly HotkeyAction[] = [
@@ -62,10 +73,11 @@ const ACTIONS: readonly HotkeyAction[] = [
 export default function HotkeysPage() {
   const t = useT()
   const tKey = useTKey()
+  const os = usePlatform()
   const runtime = useRuntime()
   const settings = useSettings()
   const rest = useDeferredValue(true, false)
-  // 打开快捷键页时重新取一次状态：Rust 对「已改用备选键 / 注册失败」的项整体重试一次（占用首选键的程序可能已经退出）
+  // 打开页面时重试临时失败的注册，并让 macOS 重新接收可能在会话切换后失效的 Option 组合。
   useEffect(() => {
     let alive = true
     api
@@ -125,6 +137,15 @@ export default function HotkeysPage() {
             disabled={!hooksCap.available}
           />
         ))}
+        {os === 'macos' ? (
+          <ClipboardExtraShortcut
+            status={statuses.find((s) =>
+              sameTarget(s.target, { kind: 'action', action: 'clipboard' }),
+            )}
+            checked={settings.hotkeys.clipboard_extra_shortcut}
+            available={hooksCap.available}
+          />
+        ) : null}
       </Section>
 
       {/* 首帧只排全局快捷键这一组（首屏看得见的部分）；其余分组在首帧之后的后台渲染里补上（useDeferredValue 的初值），
@@ -139,6 +160,63 @@ export default function HotkeysPage() {
         </>
       ) : null}
     </Page>
+  )
+}
+
+function ClipboardExtraShortcut({
+  status,
+  checked,
+  available,
+}: {
+  status: HotkeyStatus | undefined
+  checked: boolean
+  available: boolean
+}) {
+  const t = useT()
+  const pending = useSettingsStore((s) => s.pending > 0)
+  const unbound = status?.binding === 'none'
+  const matches = (combo?: string | null) =>
+    !!combo && canonicalCombo(combo, 'macos') === CLIPBOARD_EXTRA
+  const primary = matches(status?.binding)
+  const active = matches(status?.extra) || matches(status?.effective)
+  const failed =
+    available &&
+    checked &&
+    status &&
+    status.state !== 'suspended' &&
+    !unbound &&
+    !active &&
+    !pending
+  const label = t('settings.hotkeys.clipboard_extra')
+  return (
+    <Field
+      label={
+        <span className="st-label-with-badge">
+          {label}
+          <Kbd combo={CLIPBOARD_EXTRA} variant="inline" />
+        </span>
+      }
+      description={
+        unbound
+          ? t('settings.hotkeys.clipboard_extra_unbound')
+          : primary
+            ? t('settings.hotkeys.clipboard_extra_primary')
+            : t('settings.hotkeys.clipboard_extra_desc', {
+                combo: formatHotkey(HOTKEY_DEFAULTS.macos.clipboard.preferred, 'macos'),
+              })
+      }
+      message={failed ? t('settings.hotkeys.clipboard_extra_failed') : null}
+      messageTone="warning"
+      data-testid="hotkeys-clipboard-extra"
+    >
+      <Switch
+        checked={checked}
+        aria-label={label}
+        disabled={!checked && (!available || unbound || primary)}
+        onChange={(v) => void patchSettings(at('hotkeys.clipboard_extra_shortcut', v))}
+        data-testid="hotkeys-clipboard-extra-switch"
+      />
+    </Field>
   )
 }
 

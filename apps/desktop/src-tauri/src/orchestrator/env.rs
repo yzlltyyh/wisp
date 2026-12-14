@@ -558,6 +558,7 @@ impl Env for TauriEnv {
                 recording: wisp_types::ClipboardRecording::Recording,
                 favorites_collapsed: false,
                 queue_unavailable: None,
+                queue: None,
             },
         }
     }

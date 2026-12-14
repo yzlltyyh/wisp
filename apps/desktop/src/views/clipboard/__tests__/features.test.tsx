@@ -162,6 +162,25 @@ describe('收藏', () => {
     expect(ipc.called('clipboard_paste')).toEqual([{ id: 20, mode: 'normal' }])
   })
 
+  it('光标一直停在最近条目时，连续点标题每一次都立即展开或折叠，不等写回和其他刷新', () => {
+    ipc.results.clipboard_set_favorites_collapsed = () => new Promise(() => {})
+    // 最近条目占满一屏，虚拟列表无需等 ResizeObserver 报告新的视口高度。
+    mount([...favorites(), ...Array.from({ length: 10 }, (_, i) => meta(30 + i))], {
+      favorites_collapsed: true,
+    })
+    const toggle = screen.getByTestId('clip-favorites-toggle')
+    for (const expanded of [true, false, true, false]) {
+      fireEvent.click(toggle)
+      expect(toggle).toHaveAttribute('aria-expanded', String(expanded))
+      expect(rowIds().slice(0, 6)).toEqual(
+        expanded ? [1, 2, 3, 4, 5, 20] : [20, 21, 22, 30, 31, 32],
+      )
+      expect(selected()).toBe('clip-row-20')
+      expect(row(20).getAttribute('aria-keyshortcuts')).toContain(expanded ? 'Meta+6' : 'Meta+1')
+    }
+    expect(ipc.called('clipboard_paste')).toHaveLength(0)
+  })
+
   it('载荷里折叠：打开时就折叠，光标在第一条最近；⋯ 菜单里「展开收藏」', async () => {
     mount(favorites(), { favorites_collapsed: true })
     expect(rowIds()).toEqual([20, 21, 22])

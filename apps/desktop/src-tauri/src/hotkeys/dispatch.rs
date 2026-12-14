@@ -13,6 +13,13 @@ pub const TEST_LIMIT: Duration = Duration::from_secs(15);
 /// 录制的上限（录制器失焦即取消；这里只防设置窗口异常退出后快捷键一直处于暂停）
 pub const RECORD_LIMIT: Duration = Duration::from_secs(600);
 
+/// 常规动作与临时注册的按键共用按住过滤，避免一次长按退回多条。
+pub enum Route {
+    Target(HotkeyTarget),
+    Esc,
+    QueueBack,
+}
+
 /// 一次快捷键回调的处理结果
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum KeyStep {
@@ -22,6 +29,8 @@ pub enum KeyStep {
     Echo(HotkeyTarget),
     /// 全局 Esc（Esc guard）：请求隐藏面板
     Esc,
+    /// 连续粘贴退回一条
+    QueueBack,
     /// 不处理：抬起、按住 / 自动重复、去抖、录制中、测试期间的其他键、不认识的 id
     Ignore,
 }
@@ -49,15 +58,8 @@ pub struct Dispatch {
 }
 
 impl Dispatch {
-    /// 全局快捷键插件的一次回调。`target` 是该 id 的路由（没有时为 None），`is_esc` 表示它是 Esc guard 注册的 Esc
-    pub fn on_key(
-        &mut self,
-        id: u32,
-        target: Option<HotkeyTarget>,
-        is_esc: bool,
-        pressed: bool,
-        now: Instant,
-    ) -> KeyStep {
+    /// 全局快捷键插件的一次回调。注销后迟到的按键没有路由。
+    pub fn on_key(&mut self, id: u32, route: Option<Route>, pressed: bool, now: Instant) -> KeyStep {
         if !pressed {
             self.filter.release(id, now);
             return KeyStep::Ignore;
@@ -65,8 +67,8 @@ impl Dispatch {
         if !self.filter.press(id, now) {
             return KeyStep::Ignore;
         }
-        match target {
-            Some(target) => {
+        match route {
+            Some(Route::Target(target)) => {
                 if let Some((testing, _)) = &self.test {
                     // 测试期间不执行动作；按下的正是被测的键时回显
                     return if *testing == target {
@@ -80,8 +82,9 @@ impl Dispatch {
                 }
                 KeyStep::Fire(target)
             }
-            None if is_esc => KeyStep::Esc,
-            None => KeyStep::Ignore,
+            Some(Route::Esc) => KeyStep::Esc,
+            Some(Route::QueueBack) if self.recording_since.is_none() && self.test.is_none() => KeyStep::QueueBack,
+            Some(Route::QueueBack) | None => KeyStep::Ignore,
         }
     }
 
@@ -135,6 +138,24 @@ mod tests {
         HotkeyTarget::Action { action: a }
     }
 
+    #[test]
+    fn queue_back_ignores_repeats_recording_and_testing() {
+        let t = Instant::now();
+        let mut d = Dispatch::default();
+        let back = |d: &mut Dispatch, at| d.on_key(8, Some(Route::QueueBack), true, t + ms(at));
+        assert_eq!(back(&mut d, 0), KeyStep::QueueBack);
+        assert_eq!(back(&mut d, 300), KeyStep::Ignore);
+        assert_eq!(d.on_key(8, Some(Route::QueueBack), false, t + ms(400)), KeyStep::Ignore);
+        assert_eq!(back(&mut d, 450), KeyStep::QueueBack);
+        d.forget_key(8);
+        d.recording_since = Some(t);
+        assert_eq!(back(&mut d, 600), KeyStep::Ignore);
+        d.forget_key(8);
+        d.recording_since = None;
+        d.test = Some((act(HotkeyAction::Ocr), t));
+        assert_eq!(back(&mut d, 750), KeyStep::Ignore);
+    }
+
     /// 按下触发、抬起不触发；按住与 X11 的 Release + Press 自动重复只触发一次
     #[test]
     fn press_fires_once_per_physical_press() {
@@ -142,31 +163,31 @@ mod tests {
         let mut d = Dispatch::default();
         let ocr = act(HotkeyAction::Ocr);
         assert_eq!(
-            d.on_key(1, Some(ocr.clone()), false, true, t0),
+            d.on_key(1, Some(Route::Target(ocr.clone())), true, t0),
             KeyStep::Fire(ocr.clone())
         );
         assert_eq!(
-            d.on_key(1, Some(ocr.clone()), false, true, t0 + ms(300)),
+            d.on_key(1, Some(Route::Target(ocr.clone())), true, t0 + ms(300)),
             KeyStep::Ignore
         );
         assert_eq!(
-            d.on_key(1, Some(ocr.clone()), false, false, t0 + ms(330)),
+            d.on_key(1, Some(Route::Target(ocr.clone())), false, t0 + ms(330)),
             KeyStep::Ignore
         );
         assert_eq!(
-            d.on_key(1, Some(ocr.clone()), false, true, t0 + ms(331)),
+            d.on_key(1, Some(Route::Target(ocr.clone())), true, t0 + ms(331)),
             KeyStep::Ignore
         );
         assert_eq!(
-            d.on_key(1, Some(ocr.clone()), false, false, t0 + ms(400)),
+            d.on_key(1, Some(Route::Target(ocr.clone())), false, t0 + ms(400)),
             KeyStep::Ignore
         );
         assert_eq!(
-            d.on_key(1, Some(ocr.clone()), false, true, t0 + ms(800)),
+            d.on_key(1, Some(Route::Target(ocr.clone())), true, t0 + ms(800)),
             KeyStep::Fire(ocr)
         );
         // 没有路由的 id（例如刚注销的键的迟到事件）
-        assert_eq!(d.on_key(9, None, false, true, t0 + ms(900)), KeyStep::Ignore);
+        assert_eq!(d.on_key(9, None, true, t0 + ms(900)), KeyStep::Ignore);
     }
 
     /// 同一目标 150 ms 内去抖：不同的键绑定到同一目标、或快捷键与扩展触发交替，都只触发一次
@@ -176,7 +197,7 @@ mod tests {
         let mut d = Dispatch::default();
         let tr = act(HotkeyAction::TranslateSelection);
         assert_eq!(
-            d.on_key(1, Some(tr.clone()), false, true, t0),
+            d.on_key(1, Some(Route::Target(tr.clone())), true, t0),
             KeyStep::Fire(tr.clone())
         );
         assert!(!d.on_trigger(&tr, t0 + ms(40)), "双击修饰键紧跟着快捷键");
@@ -193,16 +214,16 @@ mod tests {
         let ocr = act(HotkeyAction::Ocr);
         d.test = Some((tr.clone(), t0));
         assert_eq!(
-            d.on_key(1, Some(tr.clone()), false, true, t0),
+            d.on_key(1, Some(Route::Target(tr.clone())), true, t0),
             KeyStep::Echo(tr.clone())
         );
-        assert_eq!(d.on_key(2, Some(ocr.clone()), false, true, t0), KeyStep::Ignore);
+        assert_eq!(d.on_key(2, Some(Route::Target(ocr.clone())), true, t0), KeyStep::Ignore);
         assert!(!d.on_trigger(&tr, t0 + ms(500)));
         // 测试期间回显不占用去抖：结束测试后立刻按，照常执行
-        d.on_key(1, Some(tr.clone()), false, false, t0 + ms(50));
+        d.on_key(1, Some(Route::Target(tr.clone())), false, t0 + ms(50));
         d.test = None;
         assert_eq!(
-            d.on_key(1, Some(tr.clone()), false, true, t0 + ms(100)),
+            d.on_key(1, Some(Route::Target(tr.clone())), true, t0 + ms(100)),
             KeyStep::Fire(tr)
         );
     }
@@ -216,12 +237,12 @@ mod tests {
             ..Dispatch::default()
         };
         let tr = act(HotkeyAction::TranslateSelection);
-        assert_eq!(d.on_key(1, Some(tr.clone()), false, true, t0), KeyStep::Ignore);
+        assert_eq!(d.on_key(1, Some(Route::Target(tr.clone())), true, t0), KeyStep::Ignore);
         assert!(!d.on_trigger(&tr, t0));
         d.recording_since = None;
         d.reset_keys();
         assert_eq!(
-            d.on_key(1, Some(tr.clone()), false, true, t0 + ms(10)),
+            d.on_key(1, Some(Route::Target(tr.clone())), true, t0 + ms(10)),
             KeyStep::Fire(tr)
         );
     }
@@ -231,10 +252,14 @@ mod tests {
     fn escape_branch() {
         let t0 = Instant::now();
         let mut d = Dispatch::default();
-        assert_eq!(d.on_key(7, None, true, true, t0), KeyStep::Esc);
-        assert_eq!(d.on_key(7, None, true, true, t0 + ms(200)), KeyStep::Ignore, "按住 Esc");
-        d.on_key(7, None, true, false, t0 + ms(300));
-        assert_eq!(d.on_key(7, None, true, true, t0 + ms(600)), KeyStep::Esc);
+        assert_eq!(d.on_key(7, Some(Route::Esc), true, t0), KeyStep::Esc);
+        assert_eq!(
+            d.on_key(7, Some(Route::Esc), true, t0 + ms(200)),
+            KeyStep::Ignore,
+            "按住 Esc"
+        );
+        d.on_key(7, Some(Route::Esc), false, t0 + ms(300));
+        assert_eq!(d.on_key(7, Some(Route::Esc), true, t0 + ms(600)), KeyStep::Esc);
     }
 
     /// 按 Esc 关闭面板时 Esc 还没松开就被注销（插件不再送 Released），面板随即再次以非 key 状态出现、Esc 重新注册：
@@ -243,15 +268,15 @@ mod tests {
     fn escape_rearmed_after_unregister_without_release() {
         let t0 = Instant::now();
         let mut d = Dispatch::default();
-        assert_eq!(d.on_key(7, None, true, true, t0), KeyStep::Esc);
+        assert_eq!(d.on_key(7, Some(Route::Esc), true, t0), KeyStep::Esc);
         // 面板隐藏 → esc_guard(false) 注销 Esc；之后 esc_guard(true) 重新注册。两次都会 forget_key
         d.forget_key(7);
         d.forget_key(7);
-        assert_eq!(d.on_key(7, None, true, true, t0 + ms(400)), KeyStep::Esc);
+        assert_eq!(d.on_key(7, Some(Route::Esc), true, t0 + ms(400)), KeyStep::Esc);
         // 不 forget 时的对照：Released 丢失后 STALE_HOLD 内的按下被忽略
         let mut stale = Dispatch::default();
-        assert_eq!(stale.on_key(7, None, true, true, t0), KeyStep::Esc);
-        assert_eq!(stale.on_key(7, None, true, true, t0 + ms(400)), KeyStep::Ignore);
+        assert_eq!(stale.on_key(7, Some(Route::Esc), true, t0), KeyStep::Esc);
+        assert_eq!(stale.on_key(7, Some(Route::Esc), true, t0 + ms(400)), KeyStep::Ignore);
     }
 
     /// 看门狗：窗口都关了或超时时结束录制 / 测试；什么都没有时退出

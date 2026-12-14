@@ -17,7 +17,7 @@
 use std::path::{Path, PathBuf};
 
 use serde::ser::{Serialize, Serializer};
-use wisp_types::defaults::hotkey_table;
+use wisp_types::defaults::{MACOS_CLIPBOARD_EXTRA, hotkey_table};
 use wisp_types::{EntityKind, HotkeyAction, OcrLayout, OcrMode, OsKind, TransformId};
 
 /// 按给定顺序序列化成 JSON 对象（serde_json 的 Map 默认按键排序，这里要保留平台 / 动作的固定顺序）
@@ -33,6 +33,8 @@ impl<K: Serialize, V: Serialize> Serialize for Ordered<K, V> {
 struct Combo {
     preferred: &'static str,
     fallback: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    extra: Option<&'static str>,
 }
 
 fn consts_dir() -> PathBuf {
@@ -78,6 +80,8 @@ fn golden_hotkey_defaults() {
                                 Combo {
                                     preferred: row.primary,
                                     fallback: row.fallback,
+                                    extra: (os == OsKind::Macos && action == HotkeyAction::Clipboard)
+                                        .then_some(MACOS_CLIPBOARD_EXTRA),
                                 },
                             )
                         })

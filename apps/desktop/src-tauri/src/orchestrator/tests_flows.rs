@@ -600,6 +600,7 @@ impl Env for FakeEnv {
             recording: wisp_types::ClipboardRecording::Recording,
             favorites_collapsed: false,
             queue_unavailable: None,
+            queue: None,
         }
     }
     fn clipboard_has_current(&self) -> bool {

@@ -78,7 +78,7 @@ fn each_paste_key_writes_the_next_item_then_replays_the_key() {
         paste < install,
         "钩子在第一条之后才装（X11 分不清自己的发键）：{calls:?}"
     );
-    assert!(calls.contains(&Call::EscGuard(true)));
+    assert!(calls.contains(&Call::QueueShortcuts(true)));
     assert_eq!(r.engine.queue_status(), Some(status(true, 1, 3)));
     // 默认拦下 ⌘V
     let keys = r.port.hooks.keys.lock().expect("粘贴键");
@@ -103,7 +103,7 @@ fn each_paste_key_writes_the_next_item_then_replays_the_key() {
     let calls = r.calls();
     assert!(calls.contains(&Call::Replay("KeyV")));
     assert!(
-        calls.contains(&Call::HookRemove) && calls.contains(&Call::EscGuard(false)),
+        calls.contains(&Call::HookRemove) && calls.contains(&Call::QueueShortcuts(false)),
         "{calls:?}"
     );
     assert_eq!(r.engine.queue_status(), None);
@@ -173,7 +173,10 @@ fn every_way_of_ending_releases_the_hook_and_escape() {
         end(&r);
         let calls = r.calls();
         assert!(calls.contains(&Call::HookRemove), "{why}：钩子卸载 {calls:?}");
-        assert!(calls.contains(&Call::EscGuard(false)), "{why}：全局 Esc 注销 {calls:?}");
+        assert!(
+            calls.contains(&Call::QueueShortcuts(false)),
+            "{why}：临时快捷键注销 {calls:?}"
+        );
         let ended = r.host.queue_events.lock().first().copied().expect("推送结束");
         assert_eq!(ended, (status(false, 1, 3), false), "{why}：推送结束，不弹 toast");
         if why != "新队列替换" {
@@ -320,7 +323,7 @@ fn queues_that_cannot_work_do_not_start() {
     let e = start(&r, vec![a, b]).expect_err("装不上");
     assert_eq!(e.code, IpcErrorCode::Permission);
     assert_eq!(r.engine.queue_status(), None);
-    assert!(!r.calls().contains(&Call::EscGuard(true)));
+    assert!(!r.calls().contains(&Call::QueueShortcuts(true)));
 
     // 只有一条：粘贴完就结束，根本不装钩子
     let r = rig();
@@ -416,6 +419,7 @@ fn the_queue_event_carries_this_change_s_note_once() {
         paste_key: key.into(),
         queue: Some(s),
         queue_note: note,
+        queue_back_key: None,
     };
     // 只推进度（结束、第一条只复制）与普通的进度：没有说明
     for t in [None, Some(toast(None, "⌘V"))] {
@@ -589,6 +593,48 @@ fn file_items_are_not_judged() {
     let calls = r.calls();
     assert!(!calls.contains(&Call::Probe), "{calls:?}");
     assert_eq!(r.engine.queue_status(), Some(status(true, 2, 3)));
+}
+
+#[test]
+fn changes_during_shortcut_registration_win_over_the_initial_progress() {
+    for cancel in [false, true] {
+        let r = rig();
+        let ids = three(&r);
+        let engine = r.engine.clone();
+        *r.host.on_queue_shortcuts.lock() = Some(Box::new(move || {
+            if cancel {
+                engine.queue_end(QueueEnd::Cancelled);
+            } else {
+                engine.queue_back_later();
+            }
+        }));
+        let expected = if cancel {
+            status(false, 1, 3)
+        } else {
+            status(true, 0, 3)
+        };
+        assert_eq!(start(&r, ids.to_vec()).expect("开始"), expected);
+        assert_eq!(*r.host.queue_events.lock(), vec![(expected, !cancel)]);
+        assert_eq!(r.port.hooks.installed(), !cancel);
+    }
+}
+
+#[test]
+fn queued_back_only_affects_the_run_that_received_it() {
+    let r = rig();
+    let [a, b, c] = three(&r);
+    start(&r, vec![a, b, c]).expect("开始");
+    r.exec.queue(true);
+    r.engine.queue_back_later();
+    assert_eq!(r.engine.queue_status(), Some(status(true, 1, 3)));
+    r.reopen();
+    start(&r, vec![c, b]).expect("换队列");
+    r.exec.run_jobs();
+    assert_eq!(r.engine.queue_status(), Some(status(true, 1, 2)));
+    r.engine.queue_back_later();
+    r.exec.run_jobs();
+    assert_eq!(r.engine.queue_status(), Some(status(true, 0, 2)));
+    assert_eq!(last_written(&r).as_deref(), Some("third"));
 }
 
 #[test]

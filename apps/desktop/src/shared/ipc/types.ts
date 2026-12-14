@@ -609,6 +609,8 @@ export interface HotkeyStatus {
   target: HotkeyTarget
   binding: Binding
   effective: string | null
+  /** 同时生效的额外组合 */
+  extra?: string | null
   display: string | null
   state: HotkeyState
   /** i18n key（无参数）：`hotkeys.reason.*`，或 `errors.platform.wayland_hotkeys` / `no_display` */
@@ -637,6 +639,7 @@ export interface KeyboardAdvice {
   /** "alt_shift" */
   recommend_family: string | null
   qq_running: boolean
+  secure_input?: boolean | null
 }
 export type PermissionKind = 'accessibility' | 'screen_recording' | 'input_monitoring'
 export type PermissionState = 'granted' | 'denied' | 'not_determined' | 'not_applicable'
@@ -740,6 +743,8 @@ export interface ClipboardPayload {
   favorites_collapsed?: boolean
   /** 连续粘贴不可用的原因（i18n key：errors.platform.*）；可用时省略 */
   queue_unavailable?: string | null
+  /** 重新打开剪贴板时正在进行的连续粘贴 */
+  queue?: QueueStatus | null
 }
 /** 悬浮剪贴板的初始状态：从面板交接时继承查询、筛选与光标 */
 export interface ClipFloatInit {
@@ -772,6 +777,8 @@ export interface ToastPayload {
   paste_key: string
   queue?: QueueStatus | null
   queue_note?: QueueNote | null
+  /** 已成功注册的临时退回键（显示串） */
+  queue_back_key?: string | null
 }
 export type PanelPayload =
   | ({ kind: 'translate' } & TranslatePayload)
@@ -1157,6 +1164,7 @@ export interface AppKeymap {
 export interface HotkeySettings {
   /** 缺失的动作视为 "default" */
   bindings: Partial<Record<HotkeyAction, Binding>>
+  clipboard_extra_shortcut: boolean
   bobber: BobberSettings
   double_tap: DoubleTapSettings
   mouse: MouseSettings

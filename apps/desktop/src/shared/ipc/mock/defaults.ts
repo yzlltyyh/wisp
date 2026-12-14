@@ -6,6 +6,7 @@ import { longTextAck, longTextGate } from './longText'
 import type { Boot } from '../boot'
 import { windowKindOf } from '../boot'
 import { tKey } from '../../i18n/i18n'
+import HOTKEYS from '../fixtures/consts/HotkeyDefaults.json'
 import { layoutAvailableIn } from '../layouts'
 import type {
   ClipItemMeta,
@@ -97,6 +98,20 @@ export interface DefaultsDeps {
   assets: MockAssets
   panel: MockPanelWindow | null
   desktop: MockDesktop | null
+}
+
+/** 设置页的开关立即反映到 mock 的注册结果里，保留原来的主快捷键。 */
+export function applyClipboardExtra(state: MockState, os: OsKind): void {
+  const combo = HOTKEYS.macos.clipboard.extra
+  const enabled =
+    os === 'macos' &&
+    state.settings.hotkeys.clipboard_extra_shortcut &&
+    !state.hotkeys.some((h) => h.effective === combo)
+  state.hotkeys = state.hotkeys.map((h) =>
+    h.target.kind === 'action' && h.target.action === 'clipboard'
+      ? { ...h, extra: enabled && h.effective ? combo : null }
+      : h,
+  )
 }
 
 export function installDefaults(d: DefaultsDeps): void {
@@ -390,6 +405,7 @@ export function installDefaults(d: DefaultsDeps): void {
       hint_bar: true,
       paste_on_double_click: false,
       ...(state.clipboardFavoritesCollapsed ? { favorites_collapsed: true } : {}),
+      ...(queue ? { queue } : {}),
     },
   }))
   r.handle('clipboard_float_reveal', () => undefined)
@@ -440,6 +456,7 @@ export function installDefaults(d: DefaultsDeps): void {
   r.handle('settings_get', snapshot)
   r.handle('settings_patch', ({ patch }) => {
     state.settings = mergePatch(state.settings, patch) as SettingsSnapshot['settings']
+    applyClipboardExtra(state, f.os)
     return settingsChanged()
   })
   // 排除名单 / 按键映射逐项写入：与 Rust 同一规则（按系统与应用 id；已有的原位替换，没有就追加；移除不存在的也算成功）
@@ -651,8 +668,9 @@ export function installDefaults(d: DefaultsDeps): void {
   // ----- 快捷键
   const setHotkeys = (next: HotkeyStatus[]) => {
     state.hotkeys = next
-    bus.emit('hotkeys:changed', next)
-    return next
+    applyClipboardExtra(state, f.os)
+    bus.emit('hotkeys:changed', state.hotkeys)
+    return state.hotkeys
   }
   r.handle('hotkey_status', () => state.hotkeys)
   r.handle('hotkey_record_begin', () => undefined)
@@ -662,7 +680,9 @@ export function installDefaults(d: DefaultsDeps): void {
   r.handle('hotkey_check', ({ target, combo }): ConflictReport => {
     const display = formatCombo(combo, f.os)
     const self = target ? targetKey(target) : null
-    const holder = state.hotkeys.find((h) => h.effective === combo && targetKey(h.target) !== self)
+    const holder = state.hotkeys.find(
+      (h) => (h.effective === combo || h.extra === combo) && targetKey(h.target) !== self,
+    )
     return {
       combo,
       display,
@@ -694,7 +714,12 @@ export function installDefaults(d: DefaultsDeps): void {
     const others = state.hotkeys.filter((h) => targetKey(h.target) !== key)
     return setHotkeys([...others, status].sort(byAction))
   })
-  r.handle('hotkey_reset_defaults', () => setHotkeys(f.hotkeyStatuses()))
+  r.handle('hotkey_reset_defaults', () => {
+    state.settings.hotkeys.clipboard_extra_shortcut = false
+    const result = setHotkeys(f.hotkeyStatuses())
+    settingsChanged()
+    return result
+  })
   r.handle('hotkey_test_begin', ({ target }) => {
     setTimeout(() => bus.emit('hotkey:test_received', { target }), 1200)
   })

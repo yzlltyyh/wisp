@@ -38,6 +38,55 @@ async function open(
 
 const called = (calls: Call[], cmd: string) => calls.filter(([c]) => c === cmd).map(([, a]) => a)
 
+test('英文窄面板保留完整搜索提示，筛选用图标并保留读屏名称', async ({ page }) => {
+  await page.goto(
+    '/panel.html?scenario=clipboard.queue-reopen&os=macos&lang=en-US&hud=0&panel_width=320',
+  )
+  await page.waitForSelector('html[data-settled]')
+  const filter = page.getByTestId('clip-filter')
+  await expect(filter.locator('.clip-filter-icon')).toBeVisible()
+  await expect(filter).toHaveAccessibleName(/Filter by type.*All/)
+  const search = page.getByTestId('clip-search')
+  const fits = () =>
+    search.evaluate(async (el: HTMLInputElement) => {
+      await document.fonts.ready
+      const ctx = document.createElement('canvas').getContext('2d')
+      if (!ctx) throw new Error('missing text metrics')
+      ctx.font = getComputedStyle(el).font
+      return ctx.measureText(el.placeholder).width <= el.clientWidth
+    })
+  expect(await fits()).toBe(true)
+  await filter.click()
+  await page.getByTestId('clip-filter-menu-item-filter-favorite').click()
+  await expect(filter).toHaveAccessibleName(/Filter by type.*Favorites/)
+  await expect(page.getByTestId('clip-tool-queue_back')).toBeInViewport()
+  await page.getByTestId('clip-tool-queue_cancel').click()
+  await expect(search).toHaveAttribute('placeholder', 'Search clipboard')
+  await expect(search).toHaveAccessibleName('Search clipboard history')
+  expect(await fits()).toBe(true)
+})
+
+test('未开悬浮窗，连续粘贴时重开窄面板可以退回，结束后不占位置', async ({ page }) => {
+  const { calls, errors } = await open(page, 'clipboard.queue-reopen', '&panel_width=320')
+  const back = page.getByTestId('clip-tool-queue_back')
+  const cancel = page.getByTestId('clip-tool-queue_cancel')
+  const search = page.getByTestId('clip-search')
+  await expect(search).toHaveAttribute('placeholder', '搜索')
+  await expect(search).toHaveAccessibleName('搜索剪贴板历史')
+  await expect(back).toBeInViewport()
+  await expect(page.getByTestId('clip-more')).toBeInViewport()
+  await back.click()
+  await expect(back).toBeDisabled()
+  await expect(page.getByTestId('clip-status')).toContainText('已退回至第 1 条')
+  await cancel.click()
+  await expect(back).toHaveCount(0)
+  await expect(cancel).toHaveCount(0)
+  await expect(search).toHaveAttribute('placeholder', '搜索剪贴板历史')
+  await expect.poll(() => called(calls, 'clipboard_queue_back')).toHaveLength(1)
+  expect(called(calls, 'clipboard_float_open')).toHaveLength(0)
+  expect(errors).toEqual([])
+})
+
 /** 第 n 行（从 0 起）的中心与左右边 */
 async function rowBox(page: Page, n: number) {
   const box = await page.getByTestId('clip-row').nth(n).boundingBox()
@@ -190,6 +239,70 @@ for (const [width, chips] of [
     expect(errors).toEqual([])
   })
 }
+
+test('收藏标题整行可点：不挪指针连续展开和折叠，每次下一帧都显示正确的行', async ({ page }) => {
+  const { calls, errors } = await open(page, 'clipboard.favorites-collapsed')
+  const header = page.locator('.clip-group[data-group="pinned"]')
+  const box = await header.boundingBox()
+  if (!box) throw new Error('missing favorites header')
+  const search = page.getByTestId('clip-search')
+  const current = await search.getAttribute('aria-activedescendant')
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  for (const expanded of [true, false, true, false]) {
+    // oxlint-disable-next-line no-await-in-loop -- 每次点击之后只等到下一帧，不等其他数据触发重绘
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    // oxlint-disable-next-line no-await-in-loop -- 连点之间对照每次排布
+    const actual = await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          requestAnimationFrame(() =>
+            resolve({
+              expanded: document
+                .querySelector('[data-group-toggle]')
+                ?.getAttribute('aria-expanded'),
+              more: !!document.querySelector('[data-show-favorites]'),
+              current: document
+                .querySelector('[data-testid="clip-search"]')
+                ?.getAttribute('aria-activedescendant'),
+              ghosts: document.querySelectorAll('.clip-ghost').length,
+            }),
+          )
+        }),
+    )
+    expect(actual).toEqual({ expanded: String(expanded), more: expanded, current, ghosts: 0 })
+  }
+  expect(called(calls, 'clipboard_paste')).toEqual([])
+  expect(errors).toEqual([])
+})
+
+test('滚到最近条目后通过菜单展开收藏，正在看的条目仍在原处', async ({ page }) => {
+  const { errors } = await open(page, 'clipboard.favorites-collapsed')
+  const list = page.getByTestId('clip-list')
+  await list.evaluate((el) => {
+    el.scrollTop = 90
+  })
+  await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(30)
+  const anchor = () =>
+    list.evaluate((el) => {
+      const top = el.getBoundingClientRect().top
+      const first = [...el.querySelectorAll<HTMLElement>('[data-clip-id]')].find(
+        (row) => row.getBoundingClientRect().top >= top,
+      )
+      return (
+        first && {
+          id: first.dataset.clipId,
+          y: Math.round(first.getBoundingClientRect().top - top),
+        }
+      )
+    })
+  const before = await anchor()
+  expect(before).toBeTruthy()
+  await page.getByTestId('clip-more').click()
+  await page.getByTestId('clip-more-menu-item-favorites_toggle').click()
+  await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(150)
+  await expect.poll(anchor).toEqual(before)
+  expect(errors).toEqual([])
+})
 
 test('有提示条时用键盘移到最后一条再删除：确认条停在这一行下面，不压住它', async ({ page }) => {
   await open(page, 'clipboard.favorites-view')

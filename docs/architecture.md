@@ -146,7 +146,9 @@ crate 间的横向依赖仅允许指向 `wisp-types` 与 `wisp-text`（`wisp-pro
 
 **连续粘贴（`clipboard_svc/queue.rs`）**
 
-启动连续粘贴时会立即粘贴第一条，随后才通过 `HookSpec.paste_keys` 安装粘贴键拦截钩子，并接管全局 Esc（当键盘焦点位于 Wisp 自身窗口内时不接管，见 `windows/key_focus.rs`）。用户在任意应用中按下粘贴键时，钩子会吞掉该按键，交由工作线程写入下一条后再将粘贴键重放给前台应用。
+启动连续粘贴时会立即粘贴第一条，随后才通过 `HookSpec.paste_keys` 安装粘贴键拦截钩子。用户在其他应用中按下粘贴键时，钩子会吞掉该按键，交由工作线程写入下一条后再将粘贴键重放给前台应用。
+
+键盘焦点在 Wisp 之外时，快捷键服务临时注册 Esc 和退回键 `Control+Super+KeyZ`。退回键让位于用户绑定、应用复制与粘贴映射及系统快捷键。首次进度提示只展示实际注册成功的退回键。快捷键与托盘回调记录队列的 `epoch`，工作线程确认仍是同一个队列后才退回。退回只移动队列位置。普通面板和悬浮窗都通过 `ClipboardPayload.queue` 取得打开时的进度，后续通过 `clipboard:queue` 接收更新。
 
 钩子**仅在队列进行期间存在**：全部贴完、按下 Esc、10 分钟无操作、锁屏或用户主动取消时立即卸载，平时不拦截任何按键。
 
@@ -315,7 +317,7 @@ Rust 先在隐藏状态下算好锚点位置与宽度并发送 `panel:prepare`�
 | `CursorScreen` | 查询显示器、光标坐标、系统强调色、减少动效 / 透明度、深色模式及变更监听；Windows 任务栏明暗与通知区域图标尺寸 |
 | `ClipboardAccess` | 读取内容、全类型快照与恢复、变更监听及抑制自身写入 |
 | `OutsideClick` | 监听外部点击（用于关闭面板） |
-| `HotkeyEnv` / `KeyGrab` | 查询系统保留快捷键与键盘布局；X11 事件驱动快捷键注册 |
+| `HotkeyEnv` / `KeyGrab` | 查询系统保留快捷键、键盘布局与 macOS 安全输入状态，订阅会话和输入源变化，管理 X11 事件驱动的快捷键注册 |
 | `InputHooks` / `BobberWindow` | 扩展触发的输入钩子与浮标窗口；连续粘贴期间的粘贴键拦截钩子（`HookSpec.paste_keys`）（`mouse-hook` feature） |
 | `Presence` | 查询距上次键鼠输入的空闲时长、电池与省电模式状态；订阅「回到电脑前 / 解锁 / 唤醒 / 电源变化」（供实时同步使用，丢弃返回句柄即注销） |
 
@@ -334,6 +336,8 @@ Rust 先在隐藏状态下算好锚点位置与宽度并发送 `panel:prepare`�
 **在场信息（`Presence`）**：仅在实时同步运行时调用，不额外常驻。macOS 的输入空闲与剪贴板轮询共用同一系统时间戳，「回来」与「锁屏 / 解锁」顺带由轮询降频分档变化触发（无额外唤醒），低电量模式接入系统通知；Windows 使用 `GetLastInputInfo` 与 `GetSystemPowerStatus`，仅在订阅期间创建隐藏窗口接收会话锁定 / 解锁与电源广播；X11 经 MIT-SCREEN-SAVER 扩展在单次查询中获取空闲时长与屏保状态（屏保开启视同锁屏），电源状态读 sysfs；Wayland 会话无法读取输入空闲。部分平台建立订阅时需等待新线程创建隐藏窗口，由调用方置于阻塞线程执行。
 
 **连续粘贴按键拦截**：仅在队列进行中安装。macOS 通过 `CGEventTap`、Windows 通过低级键盘钩子吞掉未带 Wisp 标记的粘贴键（含自动重复与抬起事件），由工作线程写入下一条后再带标记重放；X11 将粘贴键加入被动抓取并在抬起时触发，重放前先取消抓取再用 XTest 发送；Wayland 不支持（界面置灰并给出提示）。系统锁屏（macOS 锁屏通知、Windows 桌面切换）会上报信号并立即结束队列。
+
+当 macOS 上存在只带 Option 或 Option 加 Shift 的快捷键时，`HotkeyService` 订阅唤醒、解锁、会话恢复和输入源切换通知。短时间内的通知合并处理，只有明确查到安全输入关闭时才逐个重新注册这些键。可选的剪贴板组合 `Control+Super+KeyV` 在普通绑定之后注册，与主键同时生效时由 `HotkeyStatus.extra` 返回。
 
 **Wayland 限制**：Wayland 会话下取词、全局快捷键、截图与剪贴板监听均不可用，能力状态经 `Platform::info()` 上报给上层与界面。`wayland` feature 提供基于 `wl-clipboard` 与 XDG 门户的降级实现，发布版未编入。
 

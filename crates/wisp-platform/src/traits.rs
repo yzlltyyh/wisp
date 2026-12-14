@@ -218,6 +218,14 @@ pub trait HotkeyEnv: Send + Sync {
     fn system_hotkeys(&self) -> Vec<String>;
     /// { has_altgr, input_language_count }
     fn keyboard_layouts(&self) -> LayoutInfo;
+    /// 系统是否正在保护键盘输入。只查询开关，不读取输入内容或窗口信息；不支持时返回 None。
+    fn secure_input_enabled(&self) -> Option<bool> {
+        None
+    }
+    /// 解锁、唤醒或切换输入源后，通知调用方检查可能失效的注册。回调只投递工作，不阻塞通知线程。
+    fn watch_hotkey_reset(&self, _cb: std::sync::Arc<dyn Fn() + Send + Sync>) -> Option<HookHandle> {
+        None
+    }
     /// 平台层自带的全局快捷键后端。只有 Linux X11 会话返回 Some（x11rb 的 `XGrabKey`，
     /// 按键事件在平台层唯一的 X11 事件线程上分发，空闲零唤醒——取代 global-hotkey 0.8 每 50 ms 轮询一次的 X11 后端）；
     /// macOS / Windows / Wayland / 没有 X 显示时为 None（desktop 照旧用 tauri-plugin-global-shortcut，或报告不可用）

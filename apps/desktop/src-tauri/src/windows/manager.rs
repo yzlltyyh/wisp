@@ -1656,6 +1656,7 @@ mod tests {
             recording: wisp_types::ClipboardRecording::Recording,
             favorites_collapsed: false,
             queue_unavailable: None,
+            queue: None,
         });
         assert_eq!(view_width(PanelView::Clipboard, &clip, &s), 420.0);
         // 设置被手改到范围外时夹回
@@ -1668,6 +1669,7 @@ mod tests {
             paste_key: "⌘V".to_owned(),
             queue: None,
             queue_note: None,
+            queue_back_key: None,
         });
         let w = view_width(PanelView::Toast, &toast, &s);
         assert!((placement::TOAST_MIN_WIDTH..=placement::TOAST_MAX_WIDTH).contains(&w));
@@ -1811,6 +1813,7 @@ mod tests {
             recording: wisp_types::ClipboardRecording::Recording,
             favorites_collapsed: false,
             queue_unavailable: None,
+            queue: None,
         });
         assert_eq!(
             place_opts(&clip, PlaceAnchor::Center, false, &s, 420.0, 300.0, 483.0),

@@ -24,6 +24,8 @@ pub struct EscGuard {
     pub overlay: bool,
     /// 连续粘贴进行中，希望有全局 Esc
     pub queue: bool,
+    /// 最近一次收到开始或结束通知的队列，防止迟到的注销影响新队列。
+    queue_epoch: u64,
     /// Wisp 自己的某个窗口持有键盘焦点：这期间连续粘贴不要全局 Esc（面板与截图会话的期望不受影响）
     pub in_wisp: bool,
     /// 当前已注册
@@ -39,6 +41,16 @@ pub enum EscAction {
 }
 
 impl EscGuard {
+    /// 装卸粘贴钩子和注册快捷键都要跨线程。同一代的结束优先于开始，旧队列不再改变当前按键状态。
+    pub fn set_queue(&mut self, epoch: u64, active: bool) -> bool {
+        if epoch < self.queue_epoch || (epoch == self.queue_epoch && (active || !self.queue)) {
+            return false;
+        }
+        self.queue_epoch = epoch;
+        self.queue = active;
+        true
+    }
+
     /// 根据期望、录制状态与快捷键是否可用，决定注册还是注销
     pub fn next(&self, suspended: bool, available: bool) -> EscAction {
         let want = (self.wanted || self.overlay || (self.queue && !self.in_wisp)) && !suspended && available;
@@ -71,6 +83,20 @@ mod tests {
         assert_eq!(g.next(true, true), EscAction::Unregister, "开始录制时注销");
         g.wanted = false;
         assert_eq!(g.next(false, true), EscAction::Unregister);
+    }
+
+    #[test]
+    fn delayed_queue_notifications_never_resurrect_or_cancel_the_wrong_guard() {
+        let mut g = EscGuard::default();
+        assert!(g.set_queue(1, false));
+        assert!(!g.set_queue(1, true));
+        assert!(!g.queue);
+        assert!(g.set_queue(2, true));
+        assert!(!g.set_queue(1, false));
+        assert!(g.queue);
+        assert!(g.set_queue(2, false));
+        assert!(!g.queue);
+        assert!(!g.set_queue(2, true));
     }
 
     #[test]

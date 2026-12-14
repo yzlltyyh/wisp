@@ -34,6 +34,16 @@ async function measure(page: Page) {
 }
 
 const CASES = [
+  {
+    scenario: 'clipboard.queue-toast-first',
+    os: 'macos',
+    note: { zh: '⌃⌘Z 退回', en: '⌃⌘Z back' },
+  },
+  {
+    scenario: 'clipboard.queue-toast-first',
+    os: 'linux',
+    note: { zh: 'Super+Ctrl+Z 退回', en: 'Super+Ctrl+Z back' },
+  },
   // 判断没粘贴进去：第 2 条之后（单行规则本来会去掉说明）
   {
     scenario: 'clipboard.queue-kept',

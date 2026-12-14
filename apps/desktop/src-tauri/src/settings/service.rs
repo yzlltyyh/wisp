@@ -2219,6 +2219,27 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn extra_clipboard_shortcut_round_trips_without_changing_bindings() {
+        let (_dir, svc) = test_service();
+        assert!(!svc.get().hotkeys.clipboard_extra_shortcut);
+        let primary = svc
+            .patch(json!({"hotkeys": {"bindings": {"clipboard": "Alt+KeyB"}}}))
+            .expect("主快捷键");
+        let saved = svc
+            .patch(json!({"hotkeys": {"clipboard_extra_shortcut": true}}))
+            .expect("启用备用键");
+        assert_eq!(saved.hotkeys.bindings, primary.hotkeys.bindings);
+        let reloaded = SettingsService::load_for_tests(svc.paths());
+        assert!(reloaded.get().hotkeys.clipboard_extra_shortcut);
+        assert_eq!(reloaded.get().hotkeys.bindings, primary.hotkeys.bindings);
+        let off = reloaded
+            .patch(json!({"hotkeys": {"clipboard_extra_shortcut": false}}))
+            .expect("关闭备用键");
+        assert!(!off.hotkeys.clipboard_extra_shortcut);
+        assert_eq!(off.hotkeys.bindings, primary.hotkeys.bindings);
+    }
+
+    #[test]
     fn patch_with_no_change_does_not_notify() {
         let (_dir, svc) = test_service();
         let mut rx = svc.changes();

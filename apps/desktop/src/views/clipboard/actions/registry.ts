@@ -73,7 +73,6 @@ import type {
   PasteMode,
 } from '../../../shared/ipc/types'
 import { entityText, ENTITY_SPECS, TRANSFORM_SPECS } from '../../../shared/smart/specs'
-import { queueNoteText } from '../copied'
 import { plainNthCombo } from '../keys'
 import { allFilesMissing, hasTextBody, isTextual } from '../kinds'
 import { cycleFilter, firstItemIndex, indexOfId, lastItemIndex, nthItem, stepItem } from '../model'
@@ -171,20 +170,15 @@ function pasteTargets(c: ActionCtx, x: ActionEnv, mode: PasteMode): void {
 }
 
 /**
- * 连续粘贴退回 / 跳过一条。进度与说明经 `clipboard:queue` 推送（悬浮窗随之轻提示说明）；命令返回之后再轻提示一次同样的
- * 说明（「已退回到第 2 条」）——面板开着时既没有 toast、也不轻提示 `clipboard:queue`，靠这一次。
- *
- * 退回返回 null 几乎总是因为已经退到第一条之前：头部的按钮不随序号重新渲染、一直列着，什么都不说的话这一下像没点到。
- * 另外两种 null（粘贴进行中的那一瞬间、队列刚结束）转瞬即逝，同样这么说也无妨；跳过返回 null 只有这两种，不提示。
- * 命令本身失败时说明没做成
+ * 退回和跳过成功时与托盘、快捷键共用 `clipboard:queue` 里的提示，避免迟到的命令返回值覆盖新进度。
+ * 只有没能改变进度时才需要在这里给反馈。
  */
 function queueRemedy(x: ActionEnv, note: 'back' | 'skipped'): void {
   const back = note === 'back'
   const run = back ? api.clipboardQueueBack : api.clipboardQueueSkip
   run().then(
     (status) => {
-      if (status) x.cmd.showStatus(queueNoteText(note, status, translate), 'info')
-      else if (back) x.cmd.showStatus(translate('clipboard.queue.at_first'), 'info')
+      if (!status && back) x.cmd.showStatus(translate('clipboard.queue.at_first'), 'info')
     },
     () =>
       x.cmd.showStatus(
@@ -573,18 +567,17 @@ const TABLE: { readonly [I in ClipActionId]: ActionDef<ActionArgs[I]> } = {
     run: (_c, x) => x.cmd.openFloat(),
   },
   // 连续粘贴的补救：判断不了的失误（网页里点到正文、点到不接收焦点的地方）由用户退回 / 跳过。悬浮窗的工具栏按钮不抢
-  // 目标应用的键盘焦点，点完直接回去按粘贴键；进度由 Rust 推送，这里只在命令返回后轻提示这一次的说明。
-  // 头部只放「退回一条」（最常用的补救；悬浮窗最窄 320 px，头部已有搜索框、过滤、置顶、关闭、结束与 ⋯），「跳过一条」在
-  // ⋯ 与 ⌘K 里。面板的头部不放：队列进行中面板很少打开，它的 ⋯ 与 ⌘K 里都有
+  // 目标应用的键盘焦点，点完直接回去按粘贴键。
+  // 两个窗口都只在队列进行中展示退回按钮。退到开头后保留位置，避免下次点击误触旁边的结束按钮。
   queue_back: {
     group: 'view',
     arity: 'none',
     when: (c) => c.s.queue?.active === true,
+    enabled: (c) => (c.s.queue?.index ?? 0) > 0,
     label: () => 'clipboard.action.queue_back',
     icon: Undo2,
     surfaces: {
-      // 头部的按钮只随「进行中」重新渲染，不跟着序号变：一直列出，退到第一条之前时 Rust 什么都不做、这里说一声
-      toolbar: { when: (c) => c.host === 'pinned' },
+      toolbar: {},
       more: { when: (c) => (c.s.queue?.index ?? 0) > 0 },
       command: { when: (c) => (c.s.queue?.index ?? 0) > 0 },
     },

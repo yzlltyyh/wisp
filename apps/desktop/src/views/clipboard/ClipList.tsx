@@ -467,7 +467,19 @@ export function ClipList({
     movedNow.current = false
     if (!moved) pendingGhosts.current.clear()
     // 重新检索、刷新首页这类不带位移动画的变化同样会让行换位置
-    if (rowsChanged && !moved) markShifted(before, 0)
+    if (rowsChanged && !moved) {
+      const prev = before.rows[0]
+      const next = rows[0]
+      // 在「最近」中间用菜单折叠或展开收藏时，保留当前阅读位置。直接点分组标题时它本身就是锚点。
+      const folded =
+        prev?.type === 'group' &&
+        next?.type === 'group' &&
+        prev.fold &&
+        next.fold &&
+        prev.fold.collapsed !== next.fold.collapsed
+      if (folded) stopFlips()
+      markShifted(before, folded ? playMoves(before, false).delta : 0)
+    }
     // 实时变化：先位移与残影，再让指示器从选中行此刻画出来的位置出发、与它同一条曲线
     if (moved) {
       const el = listRef.current?.element()

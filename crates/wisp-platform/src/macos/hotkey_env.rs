@@ -8,14 +8,20 @@ use std::ptr::NonNull;
 use std::sync::Arc;
 use std::time::Duration;
 
+use block2::RcBlock;
 use objc2::MainThreadMarker;
+use objc2_app_kit::{NSWorkspaceScreensDidWakeNotification, NSWorkspaceSessionDidBecomeActiveNotification};
 use objc2_core_foundation::{CFArray, CFBoolean, CFDictionary, CFNumber, CFRetained, CFString, CFType};
+use objc2_foundation::NSNotification;
 
 use super::Ctx;
 use super::ffi;
+use super::focus::WorkspaceObserver;
+use super::notify::DistributedObserver;
+use super::util::guarded;
 use crate::common::combo::Combo;
 use crate::traits::HotkeyEnv;
-use crate::types::LayoutInfo;
+use crate::types::{HookHandle, LayoutInfo};
 
 /// 主线程查询的最长等待
 const MAIN_WAIT: Duration = Duration::from_millis(500);
@@ -145,6 +151,38 @@ fn input_source_count_main(_mtm: MainThreadMarker) -> u32 {
 }
 
 impl HotkeyEnv for MacHotkeyEnv {
+    fn secure_input_enabled(&self) -> Option<bool> {
+        self.ctx.main.run_sync(MAIN_WAIT, |_| {
+            // SAFETY: HIToolbox 要求在主线程调用；只读系统状态，不改变安全输入。
+            unsafe { ffi::IsSecureEventInputEnabled() != 0 }
+        })
+    }
+
+    fn watch_hotkey_reset(&self, cb: Arc<dyn Fn() + Send + Sync>) -> Option<HookHandle> {
+        let main = self.ctx.main.clone();
+        self.ctx.main.run_sync_or_cancel(MAIN_WAIT, move |_| {
+            // SAFETY: 系统导出的通知名均为进程生命周期内有效的字符串常量。
+            let (wake, active, source) = unsafe {
+                (
+                    NSWorkspaceScreensDidWakeNotification,
+                    NSWorkspaceSessionDidBecomeActiveNotification,
+                    ffi::kTISNotifySelectedKeyboardInputSourceChanged
+                        .cast::<CFString>()
+                        .as_ref(),
+                )
+            };
+            let source = source.map(ToString::to_string);
+            let mut names = vec!["com.apple.screenIsUnlocked"];
+            names.extend(source.as_deref());
+            let distributed = DistributedObserver::new(main, &names, Arc::clone(&cb));
+            let block = RcBlock::new(move |_: NonNull<NSNotification>| {
+                guarded("hotkey reset", || cb());
+            });
+            let workspace = [wake, active].map(|name| WorkspaceObserver::new(name, &block));
+            HookHandle::new(move || drop((distributed, workspace)))
+        })
+    }
+
     fn system_hotkeys(&self) -> Vec<String> {
         self.ctx
             .main

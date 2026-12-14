@@ -119,6 +119,9 @@ pub struct ToastPayload {
     /// （TS：`queue_note?: QueueNote | null`）
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub queue_note: Option<QueueNote>,
+    /// 仅当连续粘贴临时注册了退回键时给出显示串；注册失败时提示从托盘退回
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub queue_back_key: Option<String>,
 }
 
 /// 翻译视图
@@ -228,6 +231,9 @@ pub struct ClipboardPayload {
     /// 置灰并说明。可用时省略（TS：`queue_unavailable?: string | null`）
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub queue_unavailable: Option<String>,
+    /// 打开时正在进行的连续粘贴。面板隐藏期间没有已挂载的视图接收进度事件。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub queue: Option<QueueStatus>,
 }
 
 /// 悬浮剪贴板的初始状态：从面板交接时继承查询、筛选与光标，置顶状态取 state.json 里记住的值

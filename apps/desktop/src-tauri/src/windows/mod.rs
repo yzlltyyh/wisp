@@ -86,6 +86,7 @@ mod tests {
                 paste_key: "Ctrl+V".to_owned(),
                 queue: None,
                 queue_note: None,
+                queue_back_key: None,
             }),
             geometry,
             focused: false,

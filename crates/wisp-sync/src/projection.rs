@@ -532,8 +532,9 @@ const LOCAL_FIELDS: [(&str, &str); 5] = [
 ];
 
 /// 按系统区分的字段：修饰键在各系统上是不同的物理键、默认表也不同；复制等待按系统调校；材质只在部分系统上有意义
-const PER_OS_FIELDS: [(&str, &str); 4] = [
+const PER_OS_FIELDS: [(&str, &str); 5] = [
     ("hotkeys", "bindings"),
+    ("hotkeys", "clipboard_extra_shortcut"),
     ("hotkeys", "double_tap"),
     ("hotkeys", "copy_wait_ms"),
     ("appearance", "material"),

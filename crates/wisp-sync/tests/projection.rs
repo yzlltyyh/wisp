@@ -127,6 +127,7 @@ fn rich_settings(os: OsKind) -> Settings {
         .bindings
         .insert(HotkeyAction::Ocr, Binding("Alt+Shift+KeyO".to_owned()));
     s.hotkeys.bindings.insert(HotkeyAction::Clipboard, Binding::none());
+    s.hotkeys.clipboard_extra_shortcut = true;
     s.hotkeys.double_tap = DoubleTapSettings {
         enabled: true,
         key: Some(ModifierKey::LeftCmd),
@@ -346,6 +347,7 @@ fn default_settings_projection_shape() {
     assert_eq!(p["/appearance/max_height_ratio"], json!(0.6));
     assert_eq!(p["/providers/@order"], json!([]));
     assert_eq!(p["@macos/hotkeys/bindings"], json!({}));
+    assert_eq!(p["@macos/hotkeys/clipboard_extra_shortcut"], json!(false));
     assert_eq!(p["@macos/hotkeys/copy_wait_ms"], json!(150));
     assert_eq!(p["@macos/appearance/material"], json!("system"));
     assert_eq!(p["@macos/hotkeys/double_tap"]["interval_ms"], json!(300));
@@ -363,6 +365,7 @@ fn default_settings_projection_shape() {
     }
     for absent in [
         "/hotkeys/bindings",
+        "/hotkeys/clipboard_extra_shortcut",
         "/hotkeys/copy_wait_ms",
         "/clipboard/excluded_apps",
         "/hotkeys/app_keymaps",
