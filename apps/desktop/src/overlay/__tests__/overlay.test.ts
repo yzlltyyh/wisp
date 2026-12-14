@@ -1144,7 +1144,8 @@ describe('键盘', () => {
     await flush()
     expect(callsOf('overlay_cancel')).toEqual([['overlay_cancel', { session_id: 7 }]])
     release()
-    await flush()
+    // 等到真实模块挂载再撤销 mock。只等几轮定时器，迟到的导入可能覆盖下一条用例的 mock。
+    await vi.waitFor(() => expect(sel()).not.toBeNull())
     vi.doUnmock('../select')
     runtime.setTransport(null)
   })
@@ -1173,7 +1174,7 @@ describe('键盘', () => {
     await flush()
     expect(callsOf('overlay_cancel')).toEqual([['overlay_cancel', { session_id: 7 }]])
     release()
-    await flush()
+    await vi.waitFor(() => expect(sel()).not.toBeNull())
     vi.doUnmock('../select')
     runtime.setTransport(null)
   })
