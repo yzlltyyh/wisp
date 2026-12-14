@@ -80,7 +80,7 @@ import type {
 import type { KeyBinding } from '../../shared/keys/keyRouter'
 import { useKeyScope } from '../../shared/keys/useKeyScope'
 import { presets, usePreset } from '../../shared/motion/presets'
-import { ease, ms, timing } from '../../shared/motion/tokens'
+import { duration, ease, ms, timing } from '../../shared/motion/tokens'
 import { useReducedMotionPref } from '../../shared/motion/useReducedMotionPref'
 import { offlineRef } from '../../shared/offline/catalog'
 import { isOfflineNotReady, OfflineCard } from '../../shared/offline/OfflineCard'
@@ -348,6 +348,15 @@ function useFocusableScroller(
   }, [body, gen, enabled])
 }
 
+/** 自动滚动也会触发 scroll，只有直接操作正文时才把控制权交还给用户。 */
+function onScrollInput(root: HTMLElement, listener: () => void): () => void {
+  const inputs = ['wheel', 'keydown', 'pointerdown', 'touchstart'] as const
+  for (const type of inputs) root.addEventListener(type, listener, { capture: true, passive: true })
+  return () => {
+    for (const type of inputs) root.removeEventListener(type, listener, true)
+  }
+}
+
 /**
  * 「原文 | 译文」两栏按比例同步滚动：任一栏滚动时，另一栏滚到同样的比例（各自的可滚动距离 × 比例）——两栏的文字长度不同，
  * 按比例才大致对得上同一处。滚动事件不冒泡，在两栏的外层用捕获阶段监听（每一代正文都是新的滚动容器，不必重新挂监听）；
@@ -419,12 +428,10 @@ function useColumnSync(
     const r = result()
     if (s && r && !following(r)) follow(r, s)
     root.addEventListener('scroll', onScroll, true)
-    const inputs = ['wheel', 'keydown', 'pointerdown', 'touchstart'] as const
-    for (const type of inputs)
-      root.addEventListener(type, onInput, { capture: true, passive: true })
+    const stopListening = onScrollInput(root, onInput)
     return () => {
       root.removeEventListener('scroll', onScroll, true)
-      for (const type of inputs) root.removeEventListener(type, onInput, true)
+      stopListening()
       returning.current = false
     }
   }, [ref, enabled])
@@ -755,16 +762,28 @@ export function TranslateView(props: ViewProps<'translate'>) {
     const atBottom = () => el.scrollTop + el.clientHeight >= el.scrollHeight - FOLLOW_SLACK
     if (!atBottom()) return
     if (reduced) return returnToTop(el, 'auto')
-    // WebKit 会丢掉与最后一次贴底同帧发起的平滑滚动。让贴底先绘制一帧，
-    // 再确认仍是同一份译文且用户没有往上滚，避免打断已经开始的阅读。
+    // 让末次贴底先绘制一帧。WebKit 偶尔仍会丢掉平滑滚动，尤其是末行收起、
+    // 底部位置随之改变时。只复查一次，仍贴底且用户未接手才直接归零。
+    const stillAtEnd = () =>
+      el === bodyScope.current?.querySelector(CURRENT_TEXT) && el.scrollTop > 0 && atBottom()
+    let check: ReturnType<typeof setTimeout> | undefined
+    const stopListening = onScrollInput(columnsRef.current ?? el, cancel)
+    function cancel() {
+      cancelAnimationFrame(frameId)
+      clearTimeout(check)
+      stopListening()
+    }
     let frameId = requestAnimationFrame(() => {
       frameId = requestAnimationFrame(() => {
-        if (el === bodyScope.current?.querySelector(CURRENT_TEXT) && atBottom()) {
-          returnToTop(el, 'smooth')
-        }
+        if (!stillAtEnd()) return stopListening()
+        returnToTop(el, 'smooth')
+        check = setTimeout(() => {
+          stopListening()
+          if (stillAtEnd()) returnToTop(el, 'auto')
+        }, ms(duration.instant))
       })
     })
-    return () => cancelAnimationFrame(frameId)
+    return cancel
     // 只在流式结束时执行一次
     // oxlint-disable-next-line react/exhaustive-deps
   }, [busy])

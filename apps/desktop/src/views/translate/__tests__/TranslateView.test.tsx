@@ -10,6 +10,7 @@ import fixture from '../../../../../../crates/wisp-prompts/tests/fixtures/edit_s
 import type { ModelRef, PanelPayload } from '../../../shared/ipc/types'
 import { activeScopes } from '../../../shared/keys/keyRouter'
 import { presets } from '../../../shared/motion/presets'
+import { duration, ms } from '../../../shared/motion/tokens'
 import { FloatingContext } from '../../../shared/ui/floating'
 import type { PanelPhase, ViewProps } from '../../../panel/types'
 import { boot, WispIpcError } from '../../../shared/ipc'
@@ -1271,6 +1272,43 @@ describe('展开阅读', () => {
     })
     expect(scroll).not.toHaveBeenCalled()
     expect(result.scrollTop).toBe(150)
+  })
+
+  it('WebKit 丢掉平滑滚动、末行收起使底部位置变化时，仍会回到开头', async () => {
+    await mount(payload())
+    ipc.push('rx', start('rx'), delta('长译文'))
+    await waitFor(() => expect(bodyText()).toBe('长译文'))
+    const result = sized(screen.getByTestId('tv-stream'), 633, 200)
+    result.scrollTop = 433
+    // 模拟平滑滚动没有起步，浏览器只把滚动位置限制在新的底部。
+    result.scrollTo = (({ behavior }: ScrollToOptions) => {
+      if (behavior === 'smooth') {
+        sized(result, 610, 200)
+        result.scrollTop = 410
+      } else result.scrollTop = 0
+    }) as never
+    ipc.push('rx', done())
+    await waitFor(() => expect(result.scrollTop).toBe(0))
+  })
+
+  it('刚开始平滑滚动时用户接手，即使仍在底部附近也不再强行回到开头', async () => {
+    await mount(payload())
+    ipc.push('rx', start('rx'), delta('长译文'))
+    await waitFor(() => expect(bodyText()).toBe('长译文'))
+    const result = sized(screen.getByTestId('tv-stream'), 500, 200)
+    result.scrollTop = 300
+    const scroll = vi.fn<() => void>()
+    result.scrollTo = scroll
+    ipc.push('rx', done())
+    await waitFor(() => expect(scroll).toHaveBeenCalledTimes(1))
+    fireEvent.wheel(result, { deltaY: -4 })
+    result.scrollTop = 296
+    fireEvent.scroll(result)
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, ms(duration.fast)))
+    })
+    expect(scroll).toHaveBeenCalledTimes(1)
+    expect(result.scrollTop).toBe(296)
   })
 
   it('普通布局（开着原文对照）不同步滚动', async () => {
