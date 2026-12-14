@@ -8,7 +8,7 @@
 
 **See it. Understand it. Remember it.** A lightweight menu bar and tray companion for selection translation, screenshot OCR, and clipboard history.
 
-macOS (Apple Silicon) · Windows (x64) · Linux (x64)　|　v0.3.0　|　MIT
+macOS (Apple Silicon) · Windows (x64) · Linux (x64)　|　v0.3.1　|　MIT
 
 [Download & install](#install) · [Connect a model](#connect-a-model-provider) · [Offline models](#offline-models) · [Shortcuts](#default-shortcuts) · [User guide](docs/user-guide.md) (Chinese) · [Changelog](CHANGELOG.md) (English summaries) · [Feedback](#feedback)
 
@@ -117,11 +117,11 @@ Download the installer for your platform from the [latest release](https://githu
 
 | Platform | Package | Requirements |
 | --- | --- | --- |
-| macOS · Apple Silicon | `Wisp_0.3.0_aarch64.dmg` | macOS 14 Sonoma or later |
-| Windows · x64 | `Wisp_0.3.0_x64-setup.exe` | Windows 10 / 11 |
-| Linux x64 · Debian / Ubuntu | `Wisp_0.3.0_amd64.deb` | Ubuntu 22.04 / 24.04 (choose "Ubuntu on Xorg"), Debian 12+, or another distribution with an X11 session¹ |
-| Linux x64 · Fedora | `Wisp-0.3.0-1.x86_64.rpm` | Fedora; full functionality needs an X11 desktop (Xfce, MATE, Cinnamon, etc.)¹; RHEL-based distributions need EPEL first² |
-| Linux x64 · other distributions | `Wisp_0.3.0_amd64.AppImage` | glibc 2.35+ and FUSE 2; full functionality also needs an X11 session¹ |
+| macOS · Apple Silicon | `Wisp_0.3.1_aarch64.dmg` | macOS 14 Sonoma or later |
+| Windows · x64 | `Wisp_0.3.1_x64-setup.exe` | Windows 10 / 11 |
+| Linux x64 · Debian / Ubuntu | `Wisp_0.3.1_amd64.deb` | Ubuntu 22.04 / 24.04 (choose "Ubuntu on Xorg"), Debian 12+, or another distribution with an X11 session¹ |
+| Linux x64 · Fedora | `Wisp-0.3.1-1.x86_64.rpm` | Fedora; full functionality needs an X11 desktop (Xfce, MATE, Cinnamon, etc.)¹; RHEL-based distributions need EPEL first² |
+| Linux x64 · other distributions | `Wisp_0.3.1_amd64.AppImage` | glibc 2.35+ and FUSE 2; full functionality also needs an X11 session¹ |
 
 ¹ On Linux, **only X11 sessions provide full functionality**. Starting with Ubuntu 25.10 (including 26.04 LTS) and Fedora 43, the default GNOME desktop no longer ships an Xorg session. The packages still install, but Wisp runs under the Wayland limitations detailed in [Linux](#linux).
 
@@ -152,7 +152,7 @@ SHA-256 checksums for all packages appear at the bottom of each release's notes.
 
 ### Windows
 
-1. Run `Wisp_0.3.0_x64-setup.exe`. Because the installer is unsigned, click **More info → Run anyway** when SmartScreen shows "Windows protected your PC". If your browser warns that the file is not commonly downloaded, choose to keep it.
+1. Run `Wisp_0.3.1_x64-setup.exe`. Because the installer is unsigned, click **More info → Run anyway** when SmartScreen shows "Windows protected your PC". If your browser warns that the file is not commonly downloaded, choose to keep it.
 2. Wisp installs per-user and requires no administrator privileges. If the WebView2 Runtime is missing (as on some Windows 10 systems), the installer downloads it automatically while online.
 3. Wisp sits in the notification area. If Windows hides it under the **^** overflow menu, drag the icon onto the taskbar to keep it visible.
 4. To uninstall, look for Wisp under **Settings → Apps → Installed apps** (Windows 11) or **Settings → Apps → Apps & features** (Windows 10).
@@ -161,13 +161,13 @@ SHA-256 checksums for all packages appear at the bottom of each release's notes.
 
 ```bash
 # Debian / Ubuntu
-sudo apt install ./Wisp_0.3.0_amd64.deb
+sudo apt install ./Wisp_0.3.1_amd64.deb
 
 # Fedora (enable EPEL first on RHEL / AlmaLinux / Rocky Linux; use the AppImage on openSUSE and similar)
-sudo dnf install ./Wisp-0.3.0-1.x86_64.rpm
+sudo dnf install ./Wisp-0.3.1-1.x86_64.rpm
 
 # AppImage (needs libfuse2 on Ubuntu 22.04, libfuse2t64 on 24.04 and later)
-chmod +x Wisp_0.3.0_amd64.AppImage && ./Wisp_0.3.0_amd64.AppImage
+chmod +x Wisp_0.3.1_amd64.AppImage && ./Wisp_0.3.1_amd64.AppImage
 ```
 
 > [!IMPORTANT]
@@ -357,14 +357,14 @@ These documents and code comments are written in Simplified Chinese (identifiers
 
 ## Project status
 
-Current version: **v0.3.0** (2026-11-07, [release page](https://github.com/yzlltyyh/wisp/releases/tag/v0.3.0)):
+The current version is **v0.3.1** (2026-12-14, [release page](https://github.com/yzlltyyh/wisp/releases/tag/v0.3.1)).
 
-- Translation and OCR panels expand in place into a side-by-side reading view, and long results open on whichever side has more room;
-- Paste in sequence supports stepping back or skipping an item, holds an item when a paste clearly misses, and moves its progress indicator to a click-through corner of the screen;
-- Detected clipboard fragments sit to the right of the selected item, with smoother Space preview and menus;
-- Adds experimental real-time sync (off by default).
+- On macOS, Wisp retries Option shortcuts after wake, unlock or an input source change. If ⌥V types √, enable ⌃⌘V as an extra shortcut in Settings → Shortcuts.
+- Missed a paste in a sequence? Step back from the target app, the regular clipboard panel, the menu bar or the system tray without opening the floating clipboard.
+- Click anywhere on the Favorites header to expand or collapse it immediately. The clear history dialog shows whether favorites will be removed.
+- Long translations no longer open partway down the page. You can select offline models directly when adding a service.
 
-The previous release, **v0.2.0** (2026-10-18), introduced multi-device sync, clipboard favorites and the floating clipboard, smart detection, offline models, PaddleOCR cloud recognition, and a stable signing certificate.
+The previous release, **v0.3.0** (2026-11-07), introduced Reading view, the option to step back or skip an item while pasting in sequence, and experimental real-time sync (off by default).
 
 All three core workflows — along with settings, onboarding, automatic updates, and diagnostics export — are ready for daily use (first release: 0.1.0 on 2026-10-13). macOS has the most thorough test coverage; Windows and Linux coverage is still expanding. See [CHANGELOG.md](CHANGELOG.md) for the full list of changes (Chinese, with an English summary for each version).
 

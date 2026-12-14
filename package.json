@@ -1,6 +1,6 @@
 {
   "name": "wisp",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Wisp：常驻后台的轻量桌面工具，集成划词翻译、截图 OCR 与剪贴板历史",
   "license": "MIT",

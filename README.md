@@ -8,7 +8,7 @@
 
 **看见、理解、记住。** 常驻菜单栏与托盘的轻量桌面工具：划词翻译 · 截图 OCR · 剪贴板。
 
-macOS（Apple Silicon）· Windows（x64）· Linux（x64）　|　v0.3.0　|　MIT
+macOS（Apple Silicon）· Windows（x64）· Linux（x64）　|　v0.3.1　|　MIT
 
 [下载与安装](#安装) · [接入模型](#接入模型服务) · [离线模型](#离线模型) · [快捷键](#默认快捷键) · [使用说明](docs/user-guide.md) · [更新日志](CHANGELOG.md) · [反馈](#反馈)
 
@@ -115,11 +115,11 @@ Wisp 常驻菜单栏或系统托盘。选中文字、框选屏幕，或想找回
 
 | 平台 | 安装包 | 系统要求 |
 | --- | --- | --- |
-| macOS · Apple Silicon | `Wisp_0.3.0_aarch64.dmg` | macOS 14 Sonoma 或更新 |
-| Windows · x64 | `Wisp_0.3.0_x64-setup.exe` | Windows 10 / 11 |
-| Linux x64 · Debian / Ubuntu | `Wisp_0.3.0_amd64.deb` | Ubuntu 22.04 / 24.04（选 Ubuntu on Xorg）、Debian 12+，或其他提供 X11 会话的发行版¹ |
-| Linux x64 · Fedora | `Wisp-0.3.0-1.x86_64.rpm` | Fedora；完整功能需要 X11 桌面（Xfce、MATE、Cinnamon 等）¹；RHEL 系需先启用 EPEL² |
-| Linux x64 · 其他发行版 | `Wisp_0.3.0_amd64.AppImage` | glibc 2.35+、FUSE 2；完整功能同样需要 X11 会话¹ |
+| macOS · Apple Silicon | `Wisp_0.3.1_aarch64.dmg` | macOS 14 Sonoma 或更新 |
+| Windows · x64 | `Wisp_0.3.1_x64-setup.exe` | Windows 10 / 11 |
+| Linux x64 · Debian / Ubuntu | `Wisp_0.3.1_amd64.deb` | Ubuntu 22.04 / 24.04（选 Ubuntu on Xorg）、Debian 12+，或其他提供 X11 会话的发行版¹ |
+| Linux x64 · Fedora | `Wisp-0.3.1-1.x86_64.rpm` | Fedora；完整功能需要 X11 桌面（Xfce、MATE、Cinnamon 等）¹；RHEL 系需先启用 EPEL² |
+| Linux x64 · 其他发行版 | `Wisp_0.3.1_amd64.AppImage` | glibc 2.35+、FUSE 2；完整功能同样需要 X11 会话¹ |
 
 ¹ Linux 上**只有 X11 会话功能完整**。Ubuntu 25.10 起（包括 26.04 LTS）和 Fedora 43 起的默认 GNOME 已不再提供 Xorg 会话——安装包仍可安装，但仅能按 Wayland 限制使用（见 [Linux](#linux)）。
 
@@ -150,7 +150,7 @@ Wisp 常驻菜单栏或系统托盘。选中文字、框选屏幕，或想找回
 
 ### Windows
 
-1. 运行 `Wisp_0.3.0_x64-setup.exe`。安装包未做代码签名，SmartScreen 提示「Windows 已保护你的电脑」时，点 **「更多信息 → 仍要运行」**；浏览器提示「不常下载」时选择保留。
+1. 运行 `Wisp_0.3.1_x64-setup.exe`。安装包未做代码签名，SmartScreen 提示「Windows 已保护你的电脑」时，点 **「更多信息 → 仍要运行」**；浏览器提示「不常下载」时选择保留。
 2. 安装到当前用户，无需管理员权限。若系统缺少 WebView2 运行时（部分 Windows 10 电脑），安装程序会自动联网下载。
 3. Wisp 常驻通知区域；图标若被收进「^」溢出菜单，可拖到任务栏常显。
 4. 卸载路径：Windows 11 在「设置 → 应用 → 已安装的应用」，Windows 10 在「设置 → 应用 → 应用和功能」中找到 Wisp。
@@ -159,13 +159,13 @@ Wisp 常驻菜单栏或系统托盘。选中文字、框选屏幕，或想找回
 
 ```bash
 # Debian / Ubuntu
-sudo apt install ./Wisp_0.3.0_amd64.deb
+sudo apt install ./Wisp_0.3.1_amd64.deb
 
 # Fedora（RHEL / AlmaLinux / Rocky Linux 先启用 EPEL；openSUSE 等请用 AppImage）
-sudo dnf install ./Wisp-0.3.0-1.x86_64.rpm
+sudo dnf install ./Wisp-0.3.1-1.x86_64.rpm
 
 # AppImage（Ubuntu 22.04 需要 libfuse2，24.04 起是 libfuse2t64）
-chmod +x Wisp_0.3.0_amd64.AppImage && ./Wisp_0.3.0_amd64.AppImage
+chmod +x Wisp_0.3.1_amd64.AppImage && ./Wisp_0.3.1_amd64.AppImage
 ```
 
 > [!IMPORTANT]
@@ -355,14 +355,14 @@ macOS 的隐私授权与钥匙串访问绑定在代码签名上，默认的 ad-h
 
 ## 项目状态
 
-当前版本 **v0.3.0**（2026-11-07，[Release 页面](https://github.com/yzlltyyh/wisp/releases/tag/v0.3.0)）：
+当前版本为 **v0.3.1**（2026-12-14，[Release 页面](https://github.com/yzlltyyh/wisp/releases/tag/v0.3.1)）。
 
-- 翻译与 OCR 面板支持在原处展开为左右对照的展开阅读版式，长结果自动放在空间更大的一侧；
-- 连续粘贴支持退回与跳过，明显没粘上时自动保留该条，进度提示移至屏幕角落且不挡点击；
-- 剪贴板识别出的片段改在选中条目右侧显示，空格预览与菜单交互更顺手；
-- 新增实验性实时同步（默认关闭）。
+- macOS 唤醒、解锁或切换输入法后会尝试恢复 Option 快捷键。遇到 ⌥V 打出 √ 时，可在「设置 → 快捷键」开启备用键 ⌃⌘V。
+- 连续粘贴漏了一条时，可以直接在目标应用退回，也可以从普通剪贴板、菜单栏或托盘退回，无需打开悬浮窗。
+- 点击「收藏」标题整行即可立即展开或折叠，清空历史时会提示是否包含收藏。
+- 修复长译文有时从中间开始显示的问题，添加服务时可以直接选离线模型。
 
-上一版 **v0.2.0**（2026-10-18）带来了多设备同步、剪贴板收藏与悬浮剪贴板、智能识别、离线模型、PaddleOCR 云端识别，并改用固定证书签名。
+上一版 **v0.3.0**（2026-11-07）加入了展开阅读、连续粘贴的退回与跳过操作，以及默认关闭的实验性实时同步。
 
 三大核心场景与设置、引导、自动更新、诊断导出均已可用（首个版本 0.1.0 于 2026-10-13 发布）。目前 macOS 测试最充分，Windows 与 Linux 的测试覆盖仍在完善。完整变更记录见 [CHANGELOG.md](CHANGELOG.md)。
 

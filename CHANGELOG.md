@@ -4,6 +4,27 @@
 
 Each version ends with an English summary.
 
+## 0.3.1（2026-12-14）
+
+### 剪贴板与快捷键
+
+- 连续粘贴时漏了一条？直接在目标应用按 ⌃⌘Z（Windows 用 Win+Ctrl+Z，Linux X11 用 Super+Ctrl+Z），再按粘贴键即可补贴。退回只改变下一次要粘贴的条目，不会删除已输入的内容。
+- 无需打开悬浮剪贴板。连续粘贴期间，普通剪贴板顶部和菜单栏或托盘里都有「退回一条」。如果退回快捷键被占用，首次进度提示会告诉你从哪里退回。
+- 修复点击「收藏」后有时要等几秒才能展开或折叠的问题。现在整行标题都能点，滚到「最近」后从菜单切换折叠状态也能保持阅读位置。清空历史时会明确提示是否包含收藏。
+- macOS 唤醒、解锁或切换输入法后，Wisp 会在安全输入关闭时尝试恢复 Option 快捷键。如果 ⌥V 打出 √，或在密码框里打不开剪贴板，可在「设置 → 快捷键」开启「剪贴板备用快捷键」，保留原组合并试用 ⌃⌘V。此功能默认关闭，网站的粘贴限制仍然有效。
+
+### 翻译与模型设置
+
+- 修复部分长译文在 WebKit 中打开时停在中间的问题。如果你已手动滚动，Wisp 会保留阅读位置。
+- 添加服务时可以直接选离线模型，服务模板加载失败后可以重试。服务已保存但默认模型未切换成功时，界面会分别说明结果。
+
+### English summary
+
+- Missed an item while pasting in sequence? Press ⌃⌘Z on macOS, Win+Ctrl+Z on Windows or Super+Ctrl+Z on Linux X11, then paste again. This leaves existing text intact. Back one item is also available in the regular clipboard panel and the menu bar or system tray while the sequence is active.
+- Click anywhere on the Favorites header to expand or collapse it immediately. The clear history dialog now makes it clear whether favorites will be removed.
+- On macOS, Wisp retries Option shortcuts after wake, unlock or an input source change when Secure Input is off. If ⌥V types √ or stops working in a password field, enable Extra clipboard shortcut in Settings → Shortcuts to try ⌃⌘V alongside your existing shortcut. This optional shortcut leaves site restrictions in place.
+- Long translations in WebKit return to the top unless you have already scrolled. Model setup now lets you select offline models directly, retry loading service templates and see when a service was saved but the default model could not be changed.
+
 ## 0.3.0（2026-11-07）
 
 ### 同步
